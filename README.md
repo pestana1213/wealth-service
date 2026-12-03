@@ -102,8 +102,12 @@ verified email is stored.
 
 Apps (the web frontend and the Android app) sign in through a public client
 that uses PKCE. Create one in your provider and set `OIDC_PUBLIC_CLIENT_ID` to
-its id. Its access tokens must carry `OIDC_AUDIENCE`, and its redirect URIs are
-`<frontend origin>/callback` and `com.joaonogueira.wealth:/callback`. Providers
+its id. Its access tokens must carry `OIDC_AUDIENCE`, its redirect URIs are
+`<frontend origin>/callback` and `com.joaonogueira.wealth:/callback`, and its
+post-logout redirect URIs are `<frontend origin>/` and
+`com.joaonogueira.wealth:/logout`. The provider must also allow the frontend
+origin for CORS (Keycloak calls these web origins), because the browser calls
+its discovery, token, userinfo and revocation endpoints directly. Providers
 that need an `audience` parameter on the authorize request (for example Auth0)
 are not supported yet.
 
