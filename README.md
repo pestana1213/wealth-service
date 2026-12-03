@@ -49,15 +49,19 @@ This starts:
   `wealth` / `wealth` / `wealth_local`.
 - Keycloak on <http://localhost:8180> (admin console: `admin` / `admin`),
   with a `wealth` realm imported from [`keycloak/`](keycloak/wealth-realm.json):
-  a public client `wealth-dev` and a user `dev` / `dev`.
+  public clients `wealth-dev` (development) and `wealth-web` (apps), and a user `dev` / `dev`.
 
 Keycloak takes about 20 seconds to start.
 
 **2. Run the service.**
 
 ```bash
-API_DOCS_ENABLED=true ./mvnw spring-boot:run
+API_DOCS_ENABLED=true CORS_ALLOWED_ORIGINS=http://localhost:3000 ./mvnw spring-boot:run
 ```
+
+`CORS_ALLOWED_ORIGINS=http://localhost:3000` lets the browser frontend running
+on that origin call the API; see the frontend repository (link to be added
+when it is published) to run it.
 
 The service listens on `:8080`. By default it trusts tokens from the local
 Keycloak, so no configuration is needed. With `API_DOCS_ENABLED=true`, Swagger
@@ -96,6 +100,13 @@ export OIDC_AUDIENCE=<audience your access tokens carry>
 Tokens must carry the `openid` scope so that `userinfo` answers, and only a
 verified email is stored.
 
+Apps (the web frontend and the Android app) sign in through a public client
+that uses PKCE. Create one in your provider and set `OIDC_PUBLIC_CLIENT_ID` to
+its id. Its access tokens must carry `OIDC_AUDIENCE`, and its redirect URIs are
+`<frontend origin>/callback` and `com.joaonogueira.wealth:/callback`. Providers
+that need an `audience` parameter on the authorize request (for example Auth0)
+are not supported yet.
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -107,6 +118,8 @@ verified email is stored.
 | `OIDC_ISSUER_URI` | `http://localhost:8180/realms/wealth` | OpenID Connect issuer URL |
 | `OIDC_AUDIENCE` | `wealth-service` | Required `aud` claim of access tokens |
 | `API_DOCS_ENABLED` | `false` | Enables Swagger UI and `/api-docs` |
+| `CORS_ALLOWED_ORIGINS` | empty | Comma-separated browser origins allowed to call the API (for example `https://app.example,http://localhost:3000`). Empty keeps CORS off. |
+| `OIDC_PUBLIC_CLIENT_ID` | `wealth-web` | Public PKCE client that apps use to sign in, published with the issuer at `GET /client-config`. A server pointed at another identity provider must set it to a public PKCE client that exists there, or set it empty to turn app login off. |
 
 The schema is created and migrated by Liquibase on startup; Hibernate only
 validates it. The defaults are for local development; in production always set

@@ -18,6 +18,8 @@ Only the latest commit on `main` is supported.
 
 ## Deployment notes
 
+- `/client-config` is public: it returns only the issuer and the public
+  client id that apps need to sign in.
 - `/actuator/health/**` and `/actuator/prometheus` are reachable without
   authentication so that Kubernetes probes and Prometheus can scrape them.
   If the service is exposed to the internet, block `/actuator/prometheus` at

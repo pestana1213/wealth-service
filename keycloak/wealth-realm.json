@@ -28,6 +28,33 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "wealth-web",
+      "name": "wealth-service apps (web and Android)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3000/callback", "com.joaonogueira.wealth:/callback"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/##com.joaonogueira.wealth:/logout"
+      },
+      "protocolMappers": [
+        {
+          "name": "wealth-service audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "wealth-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
