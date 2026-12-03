@@ -2,24 +2,59 @@
 
 Load test for `POST /transactions`, the hot path in `wealth-service`.
 
-`setup()` onboards the test data over HTTP (`POST /users` -> `POST /accounts`
--> `POST /buckets`) so the measured scenarios only exercise the write path.
-The write mix follows the transaction conventions in the root `README.md`:
-`INCOME`, `EXPENSE`, `TRANSFER` between accounts, and `TRANSFER` that allocates
-into and releases from a bucket.
+`setup()` onboards the test data before the clock starts: it creates the test
+users in Keycloak, logs each one in, then calls `POST /users/me` ->
+`POST /accounts` -> `POST /buckets` with that user's token. The measured
+scenarios only exercise the write path and the dashboard. The write mix follows
+the transaction conventions in the root `README.md`: income, expense, transfer
+between accounts, and allocating money into and releasing it from a bucket.
 
 ## Running
 
-```bash
-docker compose up -d                       # Postgres on 127.0.0.1:5432
-./mvnw spring-boot:run                     # app on :8080
+From the repository root, start PostgreSQL and Keycloak, then the service:
 
-docker run --rm -i --network host \
-  -v "$PWD:/scripts:ro" -w /scripts grafana/k6:latest run wealth-service.js
+```bash
+docker compose up -d
+./mvnw spring-boot:run
 ```
 
-Add `-e` flags between the image and `run` to configure the test. With k6
-installed natively, drop the `docker run` wrapper and just use `k6 run`.
+Then, from this directory, with [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/)
+installed:
+
+```bash
+k6 run wealth-service.js
+```
+
+Add `-e NAME=value` flags after `run` to configure the test.
+
+## Authentication
+
+Every request carries a JWT access token. The test gets one per user with the
+OAuth2 password grant, so the identity provider has to allow it for the client
+in `CLIENT_ID`. The `wealth-dev` client in the local Keycloak realm does.
+
+With `PROVISION_IDP_USERS=true` (the default), `setup()` first creates the users
+through the Keycloak admin API. Usernames are `k6-<run id>-<n>`, so every run
+starts from empty users and the dashboard size stays the same between runs. Set
+`PROVISION_IDP_USERS=false` to use users that already exist, named
+`<USER_PREFIX><n>` (default `loadtest-<n>`) with the password in
+`USER_PASSWORD`. Providers that do not support the password grant, such as
+Zitadel, need the service under test pointed at a Keycloak instead.
+
+Access tokens from the local realm last one hour, which bounds the length of a
+run.
+
+| Env | Default | Notes |
+| --- | --- | --- |
+| `ISSUER` | `http://localhost:8180/realms/wealth` | Issuer; the token endpoint comes from its discovery document |
+| `TOKEN_URL` | from discovery | Overrides the token endpoint |
+| `CLIENT_ID` | `wealth-dev` | Client allowed to use the password grant |
+| `CLIENT_SECRET` | empty | Only for confidential clients |
+| `PROVISION_IDP_USERS` | `true` | Create the users through the Keycloak admin API |
+| `KEYCLOAK_ADMIN_USER` | `admin` | Admin user in the `master` realm |
+| `KEYCLOAK_ADMIN_PASSWORD` | `admin` | |
+| `USER_PREFIX` | `k6-<run id>-` or `loadtest-` | Username prefix |
+| `USER_PASSWORD` | `loadtest` | Password of every test user |
 
 ## What the numbers mean
 
@@ -35,7 +70,7 @@ expected response and tracked separately:
 | `transactions_conflict` / `conflict_rate` | `409`, the lock-contention outcome |
 | `transactions_rejected` | `400` business validation, should stay near zero |
 | `transactions_failed` / `unexpected_responses` | `5xx`, must be zero |
-| `dashboard_duration` | `GET /users/{id}/dashboard` latency |
+| `dashboard_duration` | `GET /dashboard` latency |
 
 `http_req_failed` stays at `0.00%` because `http.expectedStatuses(200, 201,
 400, 409)` excludes the documented outcomes. If you change that list, note that
@@ -178,8 +213,9 @@ load was absorbed by `409`s and the write path was never actually slower.
 - Provisioning is not included in the reported metrics; it happens in
   `setup()` before the scenarios start. `setupTimeout` is `5m` by default for
   large `NUM_USERS`.
-- Each VU keeps a per-bucket ledger of what it has allocated so a release never
-  overdraws a bucket and trips the `400` "final value < 0" check.
+- Each VU keeps a per-bucket ledger of what it has allocated, counting only
+  allocations that returned `201`, so a release never overdraws a bucket and
+  trips the `400` for a negative bucket.
 - VU-to-user assignment is `(vu.idInTest - 1) % NUM_USERS`, so lowering
   `NUM_USERS` below the VU count is another way to force contention.
 
