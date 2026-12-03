@@ -37,45 +37,64 @@ together.
 
 Requirements: Java 25 and Docker.
 
-**1. Start PostgreSQL.**
+**1. Start PostgreSQL and Keycloak.**
 
 ```bash
 docker compose up -d
 ```
 
-This starts PostgreSQL 17 on `127.0.0.1:5432` with database, user and
-password `wealth` / `wealth` / `wealth_local`.
+This starts:
 
-**2. Point the service at an OpenID Connect provider.**
+- PostgreSQL 17 on `127.0.0.1:5432`, with database, user and password
+  `wealth` / `wealth` / `wealth_local`.
+- Keycloak on <http://localhost:8180> (admin console: `admin` / `admin`),
+  with a `wealth` realm imported from [`keycloak/`](keycloak/wealth-realm.json):
+  a public client `wealth-dev` and a user `dev` / `dev`.
+
+Keycloak takes about 20 seconds to start.
+
+**2. Run the service.**
+
+```bash
+API_DOCS_ENABLED=true ./mvnw spring-boot:run
+```
+
+The service listens on `:8080`. By default it trusts tokens from the local
+Keycloak, so no configuration is needed. With `API_DOCS_ENABLED=true`, Swagger
+UI is at <http://localhost:8080/swagger-ui.html> and the OpenAPI document at
+`/api-docs`.
+
+**3. Get a token and register.**
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8180/realms/wealth/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=wealth-dev \
+  -d username=dev -d password=dev -d scope=openid \
+  | python3 -c 'import sys, json; print(json.load(sys.stdin)["access_token"])')
+
+curl -X POST localhost:8080/users/me -H "Authorization: Bearer $TOKEN"
+curl localhost:8080/dashboard -H "Authorization: Bearer $TOKEN"
+```
+
+`POST /users/me` creates your local user on the first call and returns it on
+later calls. Tokens last one hour.
+
+### Using another identity provider
 
 Every endpoint except health and metrics requires a JWT access token. The
 service validates tokens against the provider's discovery document and, on
 first login, reads the user's name and verified email from its `userinfo`
 endpoint. Any OpenID Connect provider that issues JWT access tokens works:
-Keycloak, Zitadel, Auth0, Authentik, Okta and so on.
+Keycloak, Zitadel, Auth0, Authentik, Okta and so on. Point the service at it
+with:
 
 ```bash
 export OIDC_ISSUER_URI=https://your-idp.example.com
 export OIDC_AUDIENCE=<audience your access tokens carry>
 ```
 
-**3. Run it.**
-
-```bash
-API_DOCS_ENABLED=true ./mvnw spring-boot:run
-```
-
-The service listens on `:8080`. With `API_DOCS_ENABLED=true`, Swagger UI is
-at <http://localhost:8080/swagger-ui.html> and the OpenAPI document at
-`/api-docs`.
-
-**4. Register.** With a token from your provider:
-
-```bash
-curl -X POST localhost:8080/users/me -H "Authorization: Bearer $TOKEN"
-```
-
-This creates your local user on the first call and returns it on later calls.
+Tokens must carry the `openid` scope so that `userinfo` answers, and only a
+verified email is stored.
 
 ## Configuration
 
@@ -85,12 +104,13 @@ This creates your local user on the first call and returns it on later calls.
 | `SPRING_DATASOURCE_USERNAME` | `wealth` | Database user |
 | `SPRING_DATASOURCE_PASSWORD` | `wealth_local` | Database password; always set it outside local development |
 | `POOL_SIZE` | `10` | Hikari maximum pool size |
-| `OIDC_ISSUER_URI` | — | OpenID Connect issuer URL |
-| `OIDC_AUDIENCE` | — | Required `aud` claim of access tokens |
+| `OIDC_ISSUER_URI` | `http://localhost:8180/realms/wealth` | OpenID Connect issuer URL |
+| `OIDC_AUDIENCE` | `wealth-service` | Required `aud` claim of access tokens |
 | `API_DOCS_ENABLED` | `false` | Enables Swagger UI and `/api-docs` |
 
 The schema is created and migrated by Liquibase on startup; Hibernate only
-validates it.
+validates it. The defaults are for local development; in production always set
+the database credentials, `OIDC_ISSUER_URI` and `OIDC_AUDIENCE`.
 
 ## API overview
 

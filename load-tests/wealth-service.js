@@ -35,7 +35,7 @@ export const options = {
 // the measured scenarios only exercise the transaction write path.
 export function setup() {
   healthCheck();
-  const runId = exec.test.runId || String(Date.now());
+  const runId = String(exec.test.runId || Date.now().toString(36));
   const users = provisionUsers(runId);
   console.log(
     'provisioned ' + users.length + ' users with ' + users[0].accounts.length +
@@ -116,8 +116,12 @@ function record(res) {
   return res;
 }
 
-function send(payload) {
-  return record(createTransaction(payload, { route: payload.type }));
+function send(user, movement) {
+  return record(createTransaction(user, movement.body, { route: movement.kind }));
+}
+
+function bucketById(user, bucketId) {
+  return user.buckets.find(function (b) { return b.id === bucketId; });
 }
 
 // ------------------------------------------------------- transaction load --
@@ -128,35 +132,33 @@ export function transactions(data) {
   // Periodic income keeps account balances away from the underflow guard
   // without polluting the write mix.
   if (TOP_UP_EVERY > 0 && iteration % TOP_UP_EVERY === 0) {
-    send(income(user));
+    send(user, income(user));
   }
 
   const total = W_INCOME + W_EXPENSE + W_ACCOUNT_TRANSFER + W_BUCKET_ALLOCATE + W_BUCKET_RELEASE;
   let roll = Math.random() * total;
 
   if ((roll -= W_INCOME) < 0) {
-    send(income(user));
+    send(user, income(user));
   } else if ((roll -= W_EXPENSE) < 0) {
-    send(expense(user));
+    send(user, expense(user));
   } else if ((roll -= W_ACCOUNT_TRANSFER) < 0) {
-    send(accountTransfer(user));
+    send(user, accountTransfer(user));
   } else if ((roll -= W_BUCKET_ALLOCATE) < 0) {
-    const payload = allocateToBucket(user);
-    send(payload);
-    // Credit the ledger even on 409: the release path is a separate request,
-    // and under-releasing is safe while over-releasing is not.
-    ledgerCredit(payload.destinationBucketId, payload.transactionAmount);
+    const movement = allocateToBucket(user);
+    const res = send(user, movement);
+    if (res.status === 201) ledgerCredit(movement.bucketId, movement.body.transactionAmount);
   } else {
     // Bucket release needs a matching allocation. In SHARED_USER mode the
     // ledger is meaningless because all VUs share one bucket, so fall back.
     const candidate = (!SHARED_USER && releaseCandidate());
     if (candidate) {
-      send(releaseFromBucket(user, candidate.bucketId, candidate.amount));
+      send(user, releaseFromBucket(bucketById(user, candidate.bucketId), candidate.amount));
       ledgerDebit(candidate.bucketId, candidate.amount);
     } else if (user.buckets.length > 0) {
-      send(accountTransfer(user));
+      send(user, accountTransfer(user));
     } else {
-      send(income(user));
+      send(user, income(user));
     }
   }
 
@@ -166,7 +168,7 @@ export function transactions(data) {
 // ----------------------------------------------------------- read load ----
 export function dashboardReads(data) {
   const user = userFor(data);
-  const res = readDashboard(user.id);
+  const res = readDashboard(user);
   dashboardDuration.add(res.timings.duration);
   if (res.status !== 200) {
     unexpected.add(1, { status: String(res.status) });

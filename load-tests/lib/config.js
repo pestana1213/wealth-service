@@ -28,6 +28,17 @@ export const BASE_URL = (env.BASE_URL || 'http://localhost:8080').replace(/\/+$/
 export const SETUP_TIMEOUT = env.SETUP_TIMEOUT || '5m';
 export const SETUP_CONCURRENCY = int(env.SETUP_CONCURRENCY, 25);
 
+// --- identity provider -----------------------------------------------------
+export const ISSUER = (env.ISSUER || 'http://localhost:8180/realms/wealth').replace(/\/+$/, '');
+export const TOKEN_URL = env.TOKEN_URL || '';
+export const CLIENT_ID = env.CLIENT_ID || 'wealth-dev';
+export const CLIENT_SECRET = env.CLIENT_SECRET || '';
+export const USER_PREFIX = env.USER_PREFIX || '';
+export const USER_PASSWORD = env.USER_PASSWORD || 'loadtest';
+export const PROVISION_IDP_USERS = bool(env.PROVISION_IDP_USERS, true);
+export const KEYCLOAK_ADMIN_USER = env.KEYCLOAK_ADMIN_USER || 'admin';
+export const KEYCLOAK_ADMIN_PASSWORD = env.KEYCLOAK_ADMIN_PASSWORD || 'admin';
+
 // --- test data shape -------------------------------------------------------
 export const NUM_USERS = int(env.NUM_USERS, 200);
 export const ACCOUNTS_PER_USER = int(env.ACCOUNTS_PER_USER, 2);
