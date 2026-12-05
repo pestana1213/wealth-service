@@ -1,5 +1,6 @@
 package com.finance.wealth_service.transaction.entity;
 
+import com.finance.wealth_service.common.DeviceId;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.util.UUID;
@@ -66,6 +67,9 @@ public class Transaction {
     @Column(name = "occurrence_on", updatable = false)
     private LocalDate occurrenceOn;
 
+    @Column(name = "device_id", updatable = false)
+    private UUID deviceId;
+
     protected Transaction() {
     }
 
@@ -109,6 +113,16 @@ public class Transaction {
 
     public LocalDate getOccurrenceOn() {
         return occurrenceOn;
+    }
+
+    /** Records which device sent the request that made this transaction; call before it is saved. */
+    public void recordedOn(DeviceId device) {
+        this.deviceId = device.value();
+    }
+
+    /** Null when the request named no device. */
+    public UUID getDeviceId() {
+        return deviceId;
     }
 
     public UUID getUserId() {
