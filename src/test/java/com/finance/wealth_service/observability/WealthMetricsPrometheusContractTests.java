@@ -10,9 +10,9 @@ import java.util.TreeSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Pins the Prometheus series names and labels that the OpenObserve dashboard in
- * {@code openobserve/} queries. The dashboard is raw PromQL, so a rename in
- * Java code would otherwise leave the panels silently empty.
+ * Pins the Prometheus series names and labels that the Grafana dashboard
+ * queries. The dashboard is raw PromQL, so a rename in Java code would
+ * otherwise leave the panels silently empty.
  */
 class WealthMetricsPrometheusContractTests {
 
