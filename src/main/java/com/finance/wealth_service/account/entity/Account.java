@@ -62,6 +62,10 @@ public class Account {
         return id;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public UUID getUserId() {
         return userId;
     }
