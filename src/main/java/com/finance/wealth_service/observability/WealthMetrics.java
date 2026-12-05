@@ -1,6 +1,7 @@
 package com.finance.wealth_service.observability;
 
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import org.springframework.stereotype.Component;
@@ -14,6 +15,8 @@ public class WealthMetrics {
     public static final String DASHBOARD_DURATION = "wealth.dashboard.duration";
     public static final String DASHBOARD_FAILURES = "wealth.dashboard.failures";
     public static final String RECURRING = "wealth.recurring";
+    public static final String SNAPSHOT_DURATION = "wealth.snapshot.duration";
+    public static final String SNAPSHOT_ROWS = "wealth.snapshot.rows";
 
     private final MeterRegistry registry;
 
@@ -39,5 +42,17 @@ public class WealthMetrics {
     public void recordRecurring(String operation, String result) {
         Counter.builder(RECURRING).tag("operation", operation).tag("result", result)
                 .register(registry).increment();
+    }
+
+    /** How long one snapshot took, by result: {@code ok}, {@code not_found} or {@code error}. */
+    public void recordSnapshot(String result, long elapsedNanos) {
+        Timer.builder(SNAPSHOT_DURATION).tag("result", result).publishPercentileHistogram()
+                .register(registry).record(elapsedNanos, TimeUnit.NANOSECONDS);
+    }
+
+    /** Rows one snapshot returned, all lists together: what its duration is a function of. */
+    public void recordSnapshotRows(int rows) {
+        DistributionSummary.builder(SNAPSHOT_ROWS).publishPercentileHistogram()
+                .register(registry).record(rows);
     }
 }

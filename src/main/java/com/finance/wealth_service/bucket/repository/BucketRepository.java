@@ -36,4 +36,6 @@ public interface BucketRepository extends JpaRepository<Bucket, UUID> {
 
     @Query(value = "SELECT * FROM buckets WHERE id IN :id", nativeQuery = true)
     List<Bucket> findAllByIds(@Param("id") List<UUID> ids);
+
+    List<Bucket> findByUserId(UUID userId);
 }
