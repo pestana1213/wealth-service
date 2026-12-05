@@ -16,5 +16,6 @@ public record TransactionDTO(
         TransactionCategory category,
         LocalDate occurredAt,
         String description,
-        UUID reversalOf
+        UUID reversalOf,
+        UUID deviceId
 ) {}
