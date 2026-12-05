@@ -27,4 +27,10 @@ public interface GoalRepository extends JpaRepository<Goal, UUID> {
     Optional<Goal> findOwnedBy(@Param("goalId") UUID goalId,
                                @Param("subject") String subject,
                                @Param("issuer") String issuer);
+
+    @Query(value = """
+        SELECT g.* FROM goals g
+        JOIN buckets b ON b.id = g.bucket_id
+        WHERE b.user_id = :userId""", nativeQuery = true)
+    List<Goal> findAllForSnapshot(@Param("userId") UUID userId);
 }

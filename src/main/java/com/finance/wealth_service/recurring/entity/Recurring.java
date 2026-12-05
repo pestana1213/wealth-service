@@ -226,6 +226,10 @@ public class Recurring {
         return id;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public UUID getUserId() {
         return userId;
     }

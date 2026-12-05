@@ -57,4 +57,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     Optional<Transaction> findOwnedBy(@Param("transactionId") UUID transactionId,
                                       @Param("subject") String subject,
                                       @Param("issuer") String issuer);
+
+    List<Transaction> findByUserId(UUID userId);
 }

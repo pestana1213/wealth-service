@@ -10,9 +10,9 @@ import java.util.TreeSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Pins the Prometheus series names and labels that the OpenObserve dashboard in
- * {@code openobserve/} queries. The dashboard is raw PromQL, so a rename in
- * Java code would otherwise leave the panels silently empty.
+ * Pins the Prometheus series names and labels that the Grafana dashboard
+ * queries. The dashboard is raw PromQL, so a rename in Java code would
+ * otherwise leave the panels silently empty.
  */
 class WealthMetricsPrometheusContractTests {
 
@@ -28,6 +28,9 @@ class WealthMetricsPrometheusContractTests {
         metrics.recordDashboardFailure("error");
         metrics.recordRecurring("create", "created");
         metrics.recordRecurring("create", "not_found");
+        metrics.recordSnapshot("ok", 1_000_000);
+        metrics.recordSnapshot("not_found", 1_000_000);
+        metrics.recordSnapshotRows(5_000);
         return registry.scrape();
     }
 
@@ -39,6 +42,19 @@ class WealthMetricsPrometheusContractTests {
         assertThat(scrape).contains("result=\"created\"");
         assertThat(scrape).contains("result=\"not_found\"");
         assertThat(scrape).contains("operation=\"create\"");
+    }
+
+    @Test
+    void timesSnapshotsByResultAndCountsTheirRows() {
+        String scrape = scrape("created");
+        assertThat(seriesNames(scrape)).contains(
+                "wealth_snapshot_duration_seconds_bucket",
+                "wealth_snapshot_rows_bucket",
+                "wealth_snapshot_rows_sum",
+                "wealth_snapshot_rows_count");
+        assertThat(scrape).contains("wealth_snapshot_duration_seconds_count{");
+        assertThat(scrape).containsPattern("wealth_snapshot_duration_seconds_count\\{[^}]*result=\"ok\"");
+        assertThat(scrape).containsPattern("wealth_snapshot_duration_seconds_count\\{[^}]*result=\"not_found\"");
     }
 
     @Test

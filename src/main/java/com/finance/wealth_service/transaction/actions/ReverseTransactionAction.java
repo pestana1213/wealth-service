@@ -4,6 +4,7 @@ import com.finance.wealth_service.auth.AuthenticatedUser;
 import com.finance.wealth_service.bucket.entity.Bucket;
 import com.finance.wealth_service.bucket.port.BucketPort;
 
+import com.finance.wealth_service.common.DeviceId;
 import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.common.Movement;
 import com.finance.wealth_service.transaction.entity.Transaction;
@@ -34,7 +35,7 @@ public class ReverseTransactionAction {
         this.buckets = buckets;
     }
 
-    public Transaction execute(AuthenticatedUser user, UUID transactionId) {
+    public Transaction execute(AuthenticatedUser user, DeviceId device, UUID transactionId) {
         Transaction original = transactions.findOwnedBy(transactionId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Transaction not found"));
         if (original.getReversalOf() != null) {
@@ -46,7 +47,7 @@ public class ReverseTransactionAction {
         }
         requireBucketUnchanged(user, original.getSourceBucketId(), original.getProviderAccountId());
         requireBucketUnchanged(user, original.getDestinationBucketId(), original.getDestinationAccountId());
-        return createTransaction.execute(mirrorOf(user, original));
+        return createTransaction.execute(mirrorOf(user, device, original));
     }
 
     /**
@@ -70,7 +71,7 @@ public class ReverseTransactionAction {
         }
     }
 
-    private static Movement mirrorOf(AuthenticatedUser user, Transaction original) {
+    private static Movement mirrorOf(AuthenticatedUser user, DeviceId device, Transaction original) {
         return new Movement(user,
                 leg(original.getDestinationAccountId(), original.getDestinationBucketId()),
                 leg(original.getProviderAccountId(), original.getSourceBucketId()),
@@ -78,7 +79,9 @@ public class ReverseTransactionAction {
                 original.getCategory(),
                 LocalDate.now(),
                 "Reversal of " + original.getId(),
-                original.getId());
+                original.getId(),
+                null,
+                device);
     }
 
     private static Leg leg(UUID accountId, UUID bucketId) {

@@ -12,17 +12,12 @@ import java.util.UUID;
  * A movement waiting to be posted, with both sides already resolved to an account
  * and an optional bucket. The owner comes from the token, {@code reversalOf} is only
  * set by a reversal and {@code occurrence} only by confirming a recurring, so a client
- * can forge none of them by posting to {@code /transactions}.
+ * can forge none of them by posting to {@code /transactions}. {@code device} is the
+ * device that sent the request, null when it named none.
  */
 public record Movement(AuthenticatedUser owner, Leg from, Leg to, BigDecimal amount,
                        TransactionCategory category, LocalDate occurredAt,
-                       String description, UUID reversalOf, Occurrence occurrence) {
-
-    public Movement(AuthenticatedUser owner, Leg from, Leg to, BigDecimal amount,
-                    TransactionCategory category, LocalDate occurredAt,
-                    String description, UUID reversalOf) {
-        this(owner, from, to, amount, category, occurredAt, description, reversalOf, null);
-    }
+                       String description, UUID reversalOf, Occurrence occurrence, DeviceId device) {
 
     /** No origin is an income, no destination is an expense, both is a transfer. */
     public TransactionType type() {

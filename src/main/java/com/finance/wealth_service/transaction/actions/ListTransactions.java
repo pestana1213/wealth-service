@@ -80,7 +80,8 @@ public class ListTransactions {
                 t.getCategory(),
                 t.getOccurredAt(),
                 t.getDescription(),
-                t.getReversalOf()
+                t.getReversalOf(),
+                t.getDeviceId()
         );
     }
 

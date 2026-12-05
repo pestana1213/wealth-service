@@ -253,9 +253,22 @@ recorded automatically.
   `/actuator`. Health (with `liveness` and `readiness` groups) and
   `/actuator/prometheus` are unauthenticated.
 - `http.server.requests` records every request with a percentile histogram.
-  Domain meters (`wealth_transactions_total`, `wealth_transaction_duration_seconds`,
-  `wealth_dashboard_*`) are documented in [`openobserve/`](openobserve/README.md),
-  together with a ready-made OpenObserve dashboard.
+  The service adds these domain meters (`observability/WealthMetrics.java`):
+
+  | Series | Type | Labels |
+  | --- | --- | --- |
+  | `wealth_transactions_total` | counter | `outcome` = `created`, `invalid`, `conflict` |
+  | `wealth_transaction_duration_seconds` | histogram | `outcome` |
+  | `wealth_dashboard_duration_seconds` | histogram | `result` = `ok`, `not_found`, `error` |
+  | `wealth_dashboard_failures_total` | counter | `reason` = `not_found`, `error` |
+  | `wealth_recurring_total` | counter | `operation`, `result` |
+  | `wealth_snapshot_duration_seconds` | histogram | `result` = `ok`, `not_found`, `error` |
+  | `wealth_snapshot_rows` | histogram | none: rows in one snapshot, all lists together |
+
+  `WealthMetricsPrometheusContractTests` pins these names and labels, because
+  dashboards query them as raw PromQL and a rename would empty a panel
+  silently. The Grafana dashboard that reads them lives in the homelab
+  repository, not here.
 - The Docker image ships with the OpenTelemetry Java agent; configure it with
   the standard `OTEL_*` environment variables.
 

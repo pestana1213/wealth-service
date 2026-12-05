@@ -44,6 +44,10 @@ public class Goal {
         return id;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public UUID getBucketId() {
         return bucketId;
     }

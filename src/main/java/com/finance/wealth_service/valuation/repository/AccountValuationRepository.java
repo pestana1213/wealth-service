@@ -31,4 +31,10 @@ public interface AccountValuationRepository extends JpaRepository<AccountValuati
             ORDER BY account_id, valued_at DESC, created_at DESC
             """, nativeQuery = true)
     List<AccountValuation> findLatestPerAccount(@Param("accountIds") Collection<UUID> accountIds);
+
+    @Query(value = """
+        SELECT v.* FROM account_valuations v
+        JOIN accounts a ON a.id = v.account_id
+        WHERE a.user_id = :userId""", nativeQuery = true)
+    List<AccountValuation> findAllForSnapshot(@Param("userId") UUID userId);
 }

@@ -74,6 +74,9 @@ public class Ledger {
             if (movement.occurrence() != null) {
                 transaction.linkToRecurring(movement.occurrence().recurringId(), movement.occurrence().on());
             }
+            if (movement.device() != null) {
+                transaction.recordedOn(movement.device());
+            }
             return transactions.saveAndFlush(transaction);
         });
     }
