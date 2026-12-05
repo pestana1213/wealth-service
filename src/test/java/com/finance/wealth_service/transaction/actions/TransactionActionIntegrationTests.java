@@ -97,7 +97,7 @@ class TransactionActionIntegrationTests {
 
     @Test
     void commitsAccountBucketAndHistoryTogether() {
-        Transaction transaction = action.execute(caller, request(bucketId, TransactionCategory.HOUSE));
+        Transaction transaction = action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
         assertThat(transactions.findById(transaction.getId())).isPresent();
         assertThat(accounts.findById(accountId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("130.25");
         assertThat(buckets.findById(bucketId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("50.25");
@@ -106,14 +106,14 @@ class TransactionActionIntegrationTests {
 
     @Test
     void incomeWithoutBucketOnlyChangesAccount() {
-        action.execute(caller, request(null, TransactionCategory.OTHER));
+        action.execute(caller, null, request(null, TransactionCategory.OTHER));
         assertThat(accounts.findById(accountId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("130.25");
         assertThat(buckets.findById(bucketId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("20.00");
     }
 
     @Test
     void failedHistoryInsertRollsBackBothBalances() {
-        assertThatThrownBy(() -> action.execute(caller, request(bucketId, null))).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> action.execute(caller, null, request(bucketId, null))).isInstanceOf(RuntimeException.class);
         assertThat(accounts.findById(accountId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("100.00");
         assertThat(buckets.findById(bucketId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("20.00");
         assertThat(transactionCount()).isZero();
@@ -121,7 +121,7 @@ class TransactionActionIntegrationTests {
 
     @Test
     void anotherCallerCannotMoveTheseAccounts() {
-        assertThatThrownBy(() -> action.execute(TestUsers.stranger(), request(bucketId, TransactionCategory.HOUSE)))
+        assertThatThrownBy(() -> action.execute(TestUsers.stranger(), null, request(bucketId, TransactionCategory.HOUSE)))
                 .isInstanceOf(InvalidRequestException.class);
         assertThat(accounts.findById(accountId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("100.00");
         assertThat(buckets.findById(bucketId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("20.00");
@@ -130,7 +130,7 @@ class TransactionActionIntegrationTests {
 
     @Test
     void recordsTheTransactionUnderTheAccountOwner() {
-        Transaction transaction = action.execute(caller, request(null, TransactionCategory.OTHER));
+        Transaction transaction = action.execute(caller, null, request(null, TransactionCategory.OTHER));
         assertThat(transaction.getUserId()).isEqualTo(userId);
     }
 
@@ -140,7 +140,7 @@ class TransactionActionIntegrationTests {
         Account foreignAccount = accounts.saveAndFlush(new Account(other.getId(), "Other"));
         Bucket foreign = buckets.saveAndFlush(new Bucket(other.getId(), foreignAccount.getId(), "Other"));
         try {
-            assertThatThrownBy(() -> action.execute(caller, request(foreign.getId(), TransactionCategory.OTHER)))
+            assertThatThrownBy(() -> action.execute(caller, null, request(foreign.getId(), TransactionCategory.OTHER)))
                     .isInstanceOf(WealthException.class);
             assertThat(accounts.findById(accountId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("100.00");
             assertThat(transactionCount()).isZero();
@@ -155,7 +155,7 @@ class TransactionActionIntegrationTests {
     void rejectsStaleAccountAndBucketUpdates() {
         Account staleAccount = accounts.findById(accountId).orElseThrow();
         Bucket staleBucket = buckets.findById(bucketId).orElseThrow();
-        action.execute(caller, request(bucketId, TransactionCategory.HOUSE));
+        action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
         staleAccount.setCurrentAmount(new BigDecimal("999.00"));
         staleBucket.setCurrentAmount(new BigDecimal("999.00"));
         assertThatThrownBy(() -> accounts.saveAndFlush(staleAccount)).isInstanceOf(OptimisticLockingFailureException.class);
@@ -180,8 +180,8 @@ class TransactionActionIntegrationTests {
 
     @Test
     void expenseDebitsBothTheAccountAndTheBucket() {
-        action.execute(caller, request(bucketId, TransactionCategory.HOUSE));
-        Transaction transaction = action.execute(caller, movement(null, bucketId, null, null,
+        action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
+        Transaction transaction = action.execute(caller, null, movement(null, bucketId, null, null,
                 TransactionCategory.HOUSE));
         assertThat(transactions.findById(transaction.getId())).isPresent();
         assertBalances("100.00", "0", "20", "0");
@@ -192,7 +192,7 @@ class TransactionActionIntegrationTests {
     @Test
     void expenseDrivesTheAccountNegativeWithoutCheckingSufficientFunds() {
         for (int movements = 0; movements < 4; movements++) {
-            action.execute(caller, movement(accountId, null, null, null, TransactionCategory.OTHER));
+            action.execute(caller, null, movement(accountId, null, null, null, TransactionCategory.OTHER));
         }
         assertBalances("-21.00", "0", "20", "0");
         assertThat(transactionCount()).isEqualTo(4);
@@ -201,7 +201,7 @@ class TransactionActionIntegrationTests {
     /** A bucket is a share of money that exists, so it cannot go below zero. */
     @Test
     void expenseRefusesToDriveTheBucketNegative() {
-        assertThatThrownBy(() -> action.execute(caller, movement(null, bucketId, null, null,
+        assertThatThrownBy(() -> action.execute(caller, null, movement(null, bucketId, null, null,
                 TransactionCategory.HOUSE)))
                 .isInstanceOf(InvalidRequestException.class);
         assertBalances("100", "0", "20", "0");
@@ -210,8 +210,8 @@ class TransactionActionIntegrationTests {
 
     @Test
     void transferMovesMoneyBetweenAccountsAndBuckets() {
-        action.execute(caller, request(bucketId, TransactionCategory.HOUSE));
-        Transaction transaction = action.execute(caller, movement(null, bucketId, null, otherBucketId,
+        action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
+        Transaction transaction = action.execute(caller, null, movement(null, bucketId, null, otherBucketId,
                 TransactionCategory.INVESTMENT));
         assertThat(transactions.findById(transaction.getId())).isPresent();
         assertBalances("100.00", "30.25", "20", "30.25");
@@ -220,7 +220,7 @@ class TransactionActionIntegrationTests {
 
     @Test
     void transferRefusesToDriveTheSourceBucketNegative() {
-        assertThatThrownBy(() -> action.execute(caller, movement(null, bucketId, null, otherBucketId,
+        assertThatThrownBy(() -> action.execute(caller, null, movement(null, bucketId, null, otherBucketId,
                 TransactionCategory.INVESTMENT)))
                 .isInstanceOf(InvalidRequestException.class);
         assertBalances("100", "0", "20", "0");
@@ -230,31 +230,31 @@ class TransactionActionIntegrationTests {
     /** Money that is not allocated in one account can go straight into a bucket of another. */
     @Test
     void transferFromAnAccountIntoABucketOfAnotherAccount() {
-        action.execute(caller, movement(accountId, null, null, otherBucketId, TransactionCategory.INVESTMENT));
+        action.execute(caller, null, movement(accountId, null, null, otherBucketId, TransactionCategory.INVESTMENT));
         assertBalances("69.75", "30.25", "20", "30.25");
     }
 
     @Test
     void transferFromABucketIntoAnotherAccount() {
-        action.execute(caller, request(bucketId, TransactionCategory.HOUSE));
-        action.execute(caller, movement(null, bucketId, otherAccountId, null, TransactionCategory.OTHER));
+        action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
+        action.execute(caller, null, movement(null, bucketId, otherAccountId, null, TransactionCategory.OTHER));
         assertBalances("100.00", "30.25", "20", "0");
     }
 
     @Test
     void transferBetweenAccountsWithoutBuckets() {
-        action.execute(caller, movement(accountId, null, otherAccountId, null, TransactionCategory.OTHER));
+        action.execute(caller, null, movement(accountId, null, otherAccountId, null, TransactionCategory.OTHER));
         assertBalances("69.75", "30.25", "20", "0");
     }
 
     @Test
     void allocationsReallocationsAndReleasesPreserveAccountBalance() {
-        action.execute(caller, movement(accountId, null, null, bucketId, TransactionCategory.HOUSE));
+        action.execute(caller, null, movement(accountId, null, null, bucketId, TransactionCategory.HOUSE));
         assertBalances("100", "0", "50.25", "0");
-        action.execute(caller, movement(null, bucketId, null, carBucketId, TransactionCategory.CAR));
+        action.execute(caller, null, movement(null, bucketId, null, carBucketId, TransactionCategory.CAR));
         assertBalances("100", "0", "20", "0");
         assertThat(buckets.findById(carBucketId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("30.25");
-        action.execute(caller, movement(null, carBucketId, accountId, null, TransactionCategory.OTHER));
+        action.execute(caller, null, movement(null, carBucketId, accountId, null, TransactionCategory.OTHER));
         assertBalances("100", "0", "20", "0");
         assertThat(buckets.findById(carBucketId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("0");
         assertThat(transactionCount()).isEqualTo(3);
@@ -262,10 +262,10 @@ class TransactionActionIntegrationTests {
 
     @Test
     void expenseAndTransferRollBackWhenHistoryInsertFails() {
-        assertThatThrownBy(() -> action.execute(caller, movement(null, bucketId, null, null, null)))
+        assertThatThrownBy(() -> action.execute(caller, null, movement(null, bucketId, null, null, null)))
                 .isInstanceOf(RuntimeException.class);
         assertBalances("100", "0", "20", "0");
-        assertThatThrownBy(() -> action.execute(caller, movement(null, bucketId, null, otherBucketId, null)))
+        assertThatThrownBy(() -> action.execute(caller, null, movement(null, bucketId, null, otherBucketId, null)))
                 .isInstanceOf(RuntimeException.class);
         assertBalances("100", "0", "20", "0");
         assertThat(transactionCount()).isZero();
@@ -282,7 +282,7 @@ class TransactionActionIntegrationTests {
                         movement(invalid, null, null, null, TransactionCategory.OTHER),
                         movement(invalid, null, otherAccountId, null, TransactionCategory.OTHER),
                         movement(accountId, null, invalid, null, TransactionCategory.OTHER)}) {
-                    assertThatThrownBy(() -> action.execute(caller, request)).isInstanceOf(WealthException.class);
+                    assertThatThrownBy(() -> action.execute(caller, null, request)).isInstanceOf(WealthException.class);
                 }
             }
             for (UUID invalid : new UUID[]{UUID.randomUUID(), foreignBucket.getId()}) {
@@ -290,7 +290,7 @@ class TransactionActionIntegrationTests {
                         movement(null, invalid, null, null, TransactionCategory.OTHER),
                         movement(null, invalid, null, otherBucketId, TransactionCategory.OTHER),
                         movement(null, bucketId, null, invalid, TransactionCategory.OTHER)}) {
-                    assertThatThrownBy(() -> action.execute(caller, request)).isInstanceOf(WealthException.class);
+                    assertThatThrownBy(() -> action.execute(caller, null, request)).isInstanceOf(WealthException.class);
                 }
             }
             assertBalances("100", "0", "20", "0");
@@ -365,7 +365,7 @@ class TransactionActionIntegrationTests {
                 }
             }
         }
-        action.execute(caller, request(bucketId, TransactionCategory.HOUSE));
+        action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
         assertBalances("130.25", "0", "50.25", "0");
         assertThat(transactionCount()).isEqualTo(1);
     }

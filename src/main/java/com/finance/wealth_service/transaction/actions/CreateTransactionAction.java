@@ -4,6 +4,7 @@ import com.finance.wealth_service.auth.AuthenticatedUser;
 
 import com.finance.wealth_service.bucket.entity.Bucket;
 import com.finance.wealth_service.bucket.port.BucketPort;
+import com.finance.wealth_service.common.DeviceId;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.transaction.dto.CreateTransactionRequest;
 import com.finance.wealth_service.common.Leg;
@@ -37,12 +38,12 @@ public class CreateTransactionAction {
         this.metrics = metrics;
     }
 
-    public Transaction execute(AuthenticatedUser user, CreateTransactionRequest request) {
+    public Transaction execute(AuthenticatedUser user, DeviceId device, CreateTransactionRequest request) {
         return record(() -> {
             Leg from = resolve(user, request.fromAccountId(), request.fromBucketId());
             Leg to   = resolve(user, request.toAccountId(),   request.toBucketId());
             return post(new Movement(user, from, to, request.transactionAmount(), request.category(),
-                    request.occurredAt(), request.description(), null));
+                    request.occurredAt(), request.description(), null, null, device));
         });
     }
 

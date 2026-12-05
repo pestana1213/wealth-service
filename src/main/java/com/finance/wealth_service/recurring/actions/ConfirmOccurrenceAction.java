@@ -1,6 +1,7 @@
 package com.finance.wealth_service.recurring.actions;
 
 import com.finance.wealth_service.auth.AuthenticatedUser;
+import com.finance.wealth_service.common.DeviceId;
 import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.common.Movement;
 import com.finance.wealth_service.common.Occurrence;
@@ -45,10 +46,10 @@ public class ConfirmOccurrenceAction {
         this.metrics = metrics;
     }
 
-    public Transaction execute(AuthenticatedUser user, UUID recurringId, ConfirmOccurrenceRequest request) {
+    public Transaction execute(AuthenticatedUser user, DeviceId device, UUID recurringId, ConfirmOccurrenceRequest request) {
         ConfirmOccurrenceRequest body = request == null ? new ConfirmOccurrenceRequest(null, null) : request;
         try {
-            Transaction transaction = transactionTemplate.execute(_ -> confirm(user, recurringId, body));
+            Transaction transaction = transactionTemplate.execute(_ -> confirm(user, device, recurringId, body));
             metrics.recordRecurring(OPERATION, "confirmed");
             log.info("Confirmed occurrence {} of recurring {} as transaction {}",
                     transaction.getOccurrenceOn(), recurringId, transaction.getId());
@@ -69,7 +70,8 @@ public class ConfirmOccurrenceAction {
         }
     }
 
-    private Transaction confirm(AuthenticatedUser user, UUID recurringId, ConfirmOccurrenceRequest request) {
+    private Transaction confirm(AuthenticatedUser user, DeviceId device, UUID recurringId,
+                                ConfirmOccurrenceRequest request) {
         Recurring recurring = recurringRepository
                 .findRecurringByIdForUser(user.subject(), user.issuer(), recurringId)
                 .orElseThrow(() -> new NotFoundException("Recurring not found"));
@@ -82,7 +84,7 @@ public class ConfirmOccurrenceAction {
                 leg(recurring.getProviderAccountId(), recurring.getSourceBucketId()),
                 leg(recurring.getDestinationAccountId(), recurring.getDestinationBucketId()),
                 amount, recurring.getCategory(), occurredAt, recurring.getName(), null,
-                new Occurrence(recurring.getId(), occurrence));
+                new Occurrence(recurring.getId(), occurrence), device);
 
         Transaction transaction = createTransaction.execute(movement);
         recurring.advance();

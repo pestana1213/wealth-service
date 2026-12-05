@@ -43,7 +43,7 @@ class CreateTransactionActionTests {
     }
 
     private void assertRejectedAsInvalid(CreateTransactionRequest request) {
-        assertThatThrownBy(() -> action.execute(caller, request)).isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> action.execute(caller, null, request)).isInstanceOf(InvalidRequestException.class);
         verifyNoInteractions(ledger);
         assertThat(registry.get("wealth.transactions").tag("outcome", "invalid").counter().count()).isEqualTo(1);
     }
@@ -51,7 +51,7 @@ class CreateTransactionActionTests {
     @Test
     void mapsConcurrentUpdateToConflict() {
         when(ledger.post(any())).thenThrow(new OptimisticLockingFailureException("conflict"));
-        assertThatThrownBy(() -> action.execute(caller, request(null, null, UUID.randomUUID(), null)))
+        assertThatThrownBy(() -> action.execute(caller, null, request(null, null, UUID.randomUUID(), null)))
                 .isInstanceOf(ConflictException.class);
         assertThat(registry.get("wealth.transactions").tag("outcome", "conflict").counter().count()).isEqualTo(1);
     }
@@ -83,7 +83,7 @@ class CreateTransactionActionTests {
     @Test
     void recordsCreatedOutcomeAndDurationOnSuccess() {
         when(ledger.post(any())).thenReturn(mock(Transaction.class));
-        assertThat(action.execute(caller, request(null, null, UUID.randomUUID(), null))).isNotNull();
+        assertThat(action.execute(caller, null, request(null, null, UUID.randomUUID(), null))).isNotNull();
         assertThat(registry.get("wealth.transactions").tag("outcome", "created").counter().count()).isEqualTo(1);
         assertThat(registry.get("wealth.transaction.duration").tag("outcome", "created").timer().count()).isEqualTo(1);
     }
@@ -92,9 +92,9 @@ class CreateTransactionActionTests {
     void postsTheMovementAsTheCaller() {
         UUID accountId = UUID.randomUUID();
         when(ledger.post(any())).thenReturn(mock(Transaction.class));
-        action.execute(caller, request(null, null, accountId, null));
+        action.execute(caller, null, request(null, null, accountId, null));
         verify(ledger).post(new Movement(caller, null, new Leg(accountId, null),
-                BigDecimal.TEN, TransactionCategory.OTHER, today, null, null));
+                BigDecimal.TEN, TransactionCategory.OTHER, today, null, null, null, null));
     }
 
     @Test
@@ -104,9 +104,9 @@ class CreateTransactionActionTests {
         when(bucketPort.findOwnedBy(bucketId, caller.subject(), caller.issuer()))
                 .thenReturn(Optional.of(new Bucket(UUID.randomUUID(), accountId, "House")));
         when(ledger.post(any())).thenReturn(mock(Transaction.class));
-        action.execute(caller, request(null, bucketId, null, null));
+        action.execute(caller, null, request(null, bucketId, null, null));
         verify(ledger).post(new Movement(caller, new Leg(accountId, bucketId), null,
-                BigDecimal.TEN, TransactionCategory.OTHER, today, null, null));
+                BigDecimal.TEN, TransactionCategory.OTHER, today, null, null, null, null));
     }
 
     @Test
@@ -114,7 +114,7 @@ class CreateTransactionActionTests {
         UUID original = UUID.randomUUID();
         when(ledger.post(any())).thenReturn(mock(Transaction.class));
         Movement reversal = new Movement(caller, null, new Leg(UUID.randomUUID(), null),
-                BigDecimal.TEN, TransactionCategory.OTHER, today, null, original);
+                BigDecimal.TEN, TransactionCategory.OTHER, today, null, original, null, null);
         action.execute(reversal);
         verify(ledger).post(reversal);
     }

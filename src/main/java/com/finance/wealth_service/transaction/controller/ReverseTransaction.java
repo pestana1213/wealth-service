@@ -1,6 +1,7 @@
 package com.finance.wealth_service.transaction.controller;
 
 import com.finance.wealth_service.auth.AuthenticatedUser;
+import com.finance.wealth_service.common.DeviceId;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import com.finance.wealth_service.transaction.actions.ReverseTransactionAction;
@@ -29,7 +30,8 @@ public class ReverseTransaction {
             description = "Records a compensating transaction that undoes the balance effect of the original and links "
                     + "back to it. The original is kept. Reversing twice, or reversing a reversal, returns 409.")
     @ResponseStatus(HttpStatus.CREATED)
-    public CreateTransactionResponse reverse(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID transactionId) {
-        return CreateTransactionResponse.from(action.execute(user, transactionId));
+    public CreateTransactionResponse reverse(@AuthenticationPrincipal AuthenticatedUser user, DeviceId device,
+                                             @PathVariable UUID transactionId) {
+        return CreateTransactionResponse.from(action.execute(user, device, transactionId));
     }
 }
