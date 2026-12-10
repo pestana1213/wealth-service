@@ -15,17 +15,17 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @Tag(name = "Goals", description = "Savings goals")
 public class CreateGoal {
-    private final CreateGoalAction action;
+  private final CreateGoalAction action;
 
-    public CreateGoal(CreateGoalAction action) {
-        this.action = action;
-    }
+  public CreateGoal(CreateGoalAction action) {
+    this.action = action;
+  }
 
-    @PostMapping("/goals")
-    @Operation(summary = "Create a goal", description = "Creates a target amount for an existing bucket.")
-    @ResponseStatus(HttpStatus.CREATED)
-    public CreateGoalResponse create(@AuthenticationPrincipal AuthenticatedUser user,
-                                     @Valid @RequestBody CreateGoalRequest request) {
-        return CreateGoalResponse.from(action.execute(user, request));
-    }
+  @PostMapping("/goals")
+  @Operation(summary = "Create a goal", description = "Creates a target amount for an existing bucket.")
+  @ResponseStatus(HttpStatus.CREATED)
+  public CreateGoalResponse create(@AuthenticationPrincipal AuthenticatedUser user,
+      @Valid @RequestBody CreateGoalRequest request) {
+    return CreateGoalResponse.from(action.execute(user, request));
+  }
 }

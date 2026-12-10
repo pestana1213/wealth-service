@@ -1,7 +1,9 @@
 # Wealth frontend: local mode, self-hosted mode, open source
 
 Date: 2026-12-03
-Status: draft, awaiting approval
+Status: approved and built (plans 1 and 2 merged by 2026-12-05). Sign-in
+without an OIDC provider: `2026-12-05-sign-in-choice-design.md`. Sync with a
+server: `2026-12-05-offline-sync-design.md`.
 
 ## Intent
 
@@ -286,6 +288,9 @@ must pass.
   and the custom scheme on Android. Tokens and the refresh token are kept in
   storage (Capacitor Preferences on Android, localStorage on the web).
 - `POST /users/me` runs after login, as the server-side callback does today.
+- OIDC is not the only way in: a server may instead be protected by one
+  server password (`WEALTH_ACCESS_TOKEN`), and `/client-config` says which.
+  See `2026-12-05-sign-in-choice-design.md`.
 - The public client's access tokens must carry the audience the service
   checks (`OIDC_AUDIENCE`) and the `openid` scope. The README's identity
   provider section says how to set up that public client, with Keycloak in
