@@ -11,7 +11,6 @@ import java.util.Objects;
 public class Bucket {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Version
@@ -46,6 +45,12 @@ public class Bucket {
     }
 
     public Bucket(UUID userId, UUID accountId, String name, BigDecimal currentAmount) {
+        this(null, userId, accountId, name, currentAmount);
+    }
+
+    /** {@code id} is the one the client chose, or null to make a new one. */
+    public Bucket(UUID id, UUID userId, UUID accountId, String name, BigDecimal currentAmount) {
+        this.id = id == null ? UUID.randomUUID() : id;
         this.userId = userId;
         this.accountId = Objects.requireNonNull(accountId, "accountId is required");
         this.name = name;

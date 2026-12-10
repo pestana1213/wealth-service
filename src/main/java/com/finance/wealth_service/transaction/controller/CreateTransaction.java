@@ -8,7 +8,7 @@ import com.finance.wealth_service.transaction.actions.CreateTransactionAction;
 import com.finance.wealth_service.transaction.dto.CreateTransactionRequest;
 import com.finance.wealth_service.transaction.dto.CreateTransactionResponse;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,10 +23,9 @@ public class CreateTransaction {
     }
 
     @PostMapping("/transactions")
-    @Operation(summary = "Create a transaction", description = "Records an income, expense or transfer and updates affected balances.")
-    @ResponseStatus(HttpStatus.CREATED)
-    public CreateTransactionResponse create(@AuthenticationPrincipal AuthenticatedUser user, DeviceId device,
+    @Operation(summary = "Create a transaction", description = "Records an income, expense or transfer and updates affected balances. A repeat with the same id and content answers 200 with the record made the first time.")
+    public ResponseEntity<CreateTransactionResponse> create(@AuthenticationPrincipal AuthenticatedUser user, DeviceId device,
                                             @Valid @RequestBody CreateTransactionRequest request) {
-        return CreateTransactionResponse.from(action.execute(user, device, request));
+        return action.execute(user, device, request).respond(CreateTransactionResponse::from);
     }
 }

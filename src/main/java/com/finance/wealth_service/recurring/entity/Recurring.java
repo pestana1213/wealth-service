@@ -25,7 +25,6 @@ import java.util.UUID;
 public class Recurring {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Version
@@ -96,6 +95,16 @@ public class Recurring {
                      UUID sourceBucketId, UUID destinationBucketId, BigDecimal transactionAmount,
                      TransactionCategory category, RecurringFrequency frequency, int day,
                      LocalDate startsOn, LocalDate endsOn, RecurringMode mode) {
+        this(null, userId, name, providerAccountId, destinationAccountId, sourceBucketId, destinationBucketId,
+                transactionAmount, category, frequency, day, startsOn, endsOn, mode);
+    }
+
+    /** {@code id} is the one the client chose, or null to make a new one. */
+    public Recurring(UUID id, UUID userId, String name, UUID providerAccountId, UUID destinationAccountId,
+                     UUID sourceBucketId, UUID destinationBucketId, BigDecimal transactionAmount,
+                     TransactionCategory category, RecurringFrequency frequency, int day,
+                     LocalDate startsOn, LocalDate endsOn, RecurringMode mode) {
+        this.id = id == null ? UUID.randomUUID() : id;
         this.userId = Objects.requireNonNull(userId, "userId is required");
         setName(name);
         setAccounts(providerAccountId, destinationAccountId, sourceBucketId, destinationBucketId);

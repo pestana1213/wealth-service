@@ -7,11 +7,10 @@ import com.finance.wealth_service.recurring.dto.RecurringResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -25,10 +24,9 @@ public class CreateRecurring {
     }
 
     @PostMapping("/v1/recurring")
-    @Operation(summary = "Create a recurring", description = "Creates a movement that repeats on a schedule.")
-    @ResponseStatus(HttpStatus.CREATED)
-    public RecurringResponse createRecurring(@AuthenticationPrincipal AuthenticatedUser user,
+    @Operation(summary = "Create a recurring", description = "Creates a movement that repeats on a schedule. A repeat with the same id and content answers 200 with the record made the first time.")
+    public ResponseEntity<RecurringResponse> createRecurring(@AuthenticationPrincipal AuthenticatedUser user,
                                              @Valid @RequestBody CreateRecurringRequest request) {
-        return RecurringResponse.from(createRecurringAction.execute(user, request));
+        return createRecurringAction.execute(user, request).respond(RecurringResponse::from);
     }
 }

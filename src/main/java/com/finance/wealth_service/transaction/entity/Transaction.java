@@ -2,6 +2,7 @@ package com.finance.wealth_service.transaction.entity;
 
 import com.finance.wealth_service.common.DeviceId;
 import jakarta.persistence.*;
+import org.springframework.data.domain.Persistable;
 import jakarta.validation.constraints.*;
 import java.util.UUID;
 import java.math.BigDecimal;
@@ -11,11 +12,17 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "transactions")
-public class Transaction {
+public class Transaction implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    // No @Version here, so Spring Data cannot tell a new row from a stored one by
+    // the id alone, which the client may choose: without this flag, save() would
+    // merge instead of insert, and a merge onto an id that already exists
+    // overwrites that row instead of failing on the primary key.
+    @Transient
+    private boolean isNew = true;
 
     @NotNull
     @Column(name = "user_id", nullable = false)
@@ -79,6 +86,13 @@ public class Transaction {
     }
 
     public Transaction(UUID userId, UUID providerAccountId, UUID destinationAccountId, UUID sourceBucketId, UUID destinationBucketId, BigDecimal transactionAmount, TransactionType type, TransactionCategory category, LocalDate occurredAt, String description, UUID reversalOf) {
+        this(null, userId, providerAccountId, destinationAccountId, sourceBucketId, destinationBucketId,
+                transactionAmount, type, category, occurredAt, description, reversalOf);
+    }
+
+    /** {@code id} is the one the client chose, or null to make a new one. */
+    public Transaction(UUID id, UUID userId, UUID providerAccountId, UUID destinationAccountId, UUID sourceBucketId, UUID destinationBucketId, BigDecimal transactionAmount, TransactionType type, TransactionCategory category, LocalDate occurredAt, String description, UUID reversalOf) {
+        this.id = id == null ? UUID.randomUUID() : id;
         this.reversalOf = reversalOf;
         this.userId = userId;
         this.providerAccountId = providerAccountId;
@@ -93,8 +107,20 @@ public class Transaction {
         this.createdAt = Instant.now();
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PostLoad
+    @PostPersist
+    void markStored() {
+        this.isNew = false;
     }
 
     public UUID getReversalOf() {

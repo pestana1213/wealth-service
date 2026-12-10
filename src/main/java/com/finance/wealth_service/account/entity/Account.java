@@ -15,7 +15,6 @@ import java.util.Objects;
 public class Account {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Version
@@ -52,6 +51,12 @@ public class Account {
     }
 
     public Account(UUID userId, String name, BigDecimal currentAmount, AccountType type) {
+        this(null, userId, name, currentAmount, type);
+    }
+
+    /** {@code id} is the one the client chose, or null to make a new one. */
+    public Account(UUID id, UUID userId, String name, BigDecimal currentAmount, AccountType type) {
+        this.id = id == null ? UUID.randomUUID() : id;
         this.userId = userId;
         this.name = name;
         setCurrentAmount(currentAmount);

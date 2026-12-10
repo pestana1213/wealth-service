@@ -7,7 +7,7 @@ import com.finance.wealth_service.bucket.actions.CreateBucketAction;
 import com.finance.wealth_service.bucket.dto.CreateBucketRequest;
 import com.finance.wealth_service.bucket.dto.CreateBucketResponse;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,10 +22,9 @@ public class CreateBucket {
     }
 
     @PostMapping("/buckets")
-    @Operation(summary = "Create a bucket", description = "Creates a bucket with an optional initial allocation.")
-    @ResponseStatus(HttpStatus.CREATED)
-    public CreateBucketResponse create(@AuthenticationPrincipal AuthenticatedUser user,
+    @Operation(summary = "Create a bucket", description = "Creates a bucket with an optional initial allocation. A repeat with the same id and content answers 200 with the record made the first time.")
+    public ResponseEntity<CreateBucketResponse> create(@AuthenticationPrincipal AuthenticatedUser user,
                                        @Valid @RequestBody CreateBucketRequest request) {
-        return CreateBucketResponse.from(action.execute(user, request));
+        return action.execute(user, request).respond(CreateBucketResponse::from);
     }
 }

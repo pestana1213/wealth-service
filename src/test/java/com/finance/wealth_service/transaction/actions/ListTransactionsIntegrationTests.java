@@ -73,7 +73,7 @@ class ListTransactionsIntegrationTests {
     }
 
     CreateTransactionRequest request(UUID fromAccount, UUID fromBucket, UUID toAccount, UUID toBucket) {
-        return new CreateTransactionRequest(fromAccount, fromBucket, toAccount, toBucket,
+        return new CreateTransactionRequest(null, fromAccount, fromBucket, toAccount, toBucket,
                 new BigDecimal("10.00"), TransactionCategory.OTHER, LocalDate.now(), "History test");
     }
 
@@ -138,8 +138,8 @@ class ListTransactionsIntegrationTests {
 
     @Test
     void ordersSameDayMovementsNewestInsertedFirst() {
-        Transaction older = createTransaction.execute(caller, null, request(accountId, null, null, null));
-        Transaction newer = createTransaction.execute(caller, null, request(accountId, null, null, null));
+        Transaction older = createTransaction.execute(caller, null, request(accountId, null, null, null)).value();
+        Transaction newer = createTransaction.execute(caller, null, request(accountId, null, null, null)).value();
         setCreatedAt(older.getId(), Instant.now().minusSeconds(3600));
         setCreatedAt(newer.getId(), Instant.now());
 
@@ -151,9 +151,9 @@ class ListTransactionsIntegrationTests {
 
     @Test
     void ordersByMovementDateBeforeInsertionOrder() {
-        Transaction today = createTransaction.execute(caller, null, request(accountId, null, null, null));
-        Transaction yesterday = createTransaction.execute(caller, null, new CreateTransactionRequest(accountId, null, null, null,
-                new BigDecimal("10.00"), TransactionCategory.OTHER, LocalDate.now().minusDays(1), "Yesterday"));
+        Transaction today = createTransaction.execute(caller, null, request(accountId, null, null, null)).value();
+        Transaction yesterday = createTransaction.execute(caller, null, new CreateTransactionRequest(null, accountId, null, null, null,
+                new BigDecimal("10.00"), TransactionCategory.OTHER, LocalDate.now().minusDays(1), "Yesterday")).value();
         setCreatedAt(yesterday.getId(), Instant.now());
 
         List<TransactionDTO> history = listTransactions.listTransactions(caller, 0).content();
