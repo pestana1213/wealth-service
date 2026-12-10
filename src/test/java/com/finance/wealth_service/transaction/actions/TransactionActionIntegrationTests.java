@@ -97,7 +97,7 @@ class TransactionActionIntegrationTests {
 
     @Test
     void commitsAccountBucketAndHistoryTogether() {
-        Transaction transaction = action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
+        Transaction transaction = action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE)).value();
         assertThat(transactions.findById(transaction.getId())).isPresent();
         assertThat(accounts.findById(accountId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("130.25");
         assertThat(buckets.findById(bucketId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("50.25");
@@ -130,7 +130,7 @@ class TransactionActionIntegrationTests {
 
     @Test
     void recordsTheTransactionUnderTheAccountOwner() {
-        Transaction transaction = action.execute(caller, null, request(null, TransactionCategory.OTHER));
+        Transaction transaction = action.execute(caller, null, request(null, TransactionCategory.OTHER)).value();
         assertThat(transaction.getUserId()).isEqualTo(userId);
     }
 
@@ -167,7 +167,7 @@ class TransactionActionIntegrationTests {
     /** Each side is an account or a bucket, never both; the ledger derives the bucket's account. */
     CreateTransactionRequest movement(UUID fromAccount, UUID fromBucket, UUID toAccount, UUID toBucket,
                                       TransactionCategory category) {
-        return new CreateTransactionRequest(fromAccount, fromBucket, toAccount, toBucket,
+        return new CreateTransactionRequest(null, fromAccount, fromBucket, toAccount, toBucket,
                 new BigDecimal("30.25"), category, LocalDate.now(), "Movement test");
     }
 
@@ -182,7 +182,7 @@ class TransactionActionIntegrationTests {
     void expenseDebitsBothTheAccountAndTheBucket() {
         action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
         Transaction transaction = action.execute(caller, null, movement(null, bucketId, null, null,
-                TransactionCategory.HOUSE));
+                TransactionCategory.HOUSE)).value();
         assertThat(transactions.findById(transaction.getId())).isPresent();
         assertBalances("100.00", "0", "20", "0");
         assertThat(transactionCount()).isEqualTo(2);
@@ -212,7 +212,7 @@ class TransactionActionIntegrationTests {
     void transferMovesMoneyBetweenAccountsAndBuckets() {
         action.execute(caller, null, request(bucketId, TransactionCategory.HOUSE));
         Transaction transaction = action.execute(caller, null, movement(null, bucketId, null, otherBucketId,
-                TransactionCategory.INVESTMENT));
+                TransactionCategory.INVESTMENT)).value();
         assertThat(transactions.findById(transaction.getId())).isPresent();
         assertBalances("100.00", "30.25", "20", "30.25");
         assertThat(transactionCount()).isEqualTo(2);

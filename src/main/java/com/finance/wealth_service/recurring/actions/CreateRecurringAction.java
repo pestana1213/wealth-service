@@ -2,7 +2,9 @@ package com.finance.wealth_service.recurring.actions;
 
 import com.finance.wealth_service.account.port.UserPort;
 import com.finance.wealth_service.auth.AuthenticatedUser;
+import com.finance.wealth_service.common.Created;
 import com.finance.wealth_service.common.Leg;
+import com.finance.wealth_service.common.RepeatedCreate;
 import com.finance.wealth_service.exception.InvalidRequestException;
 import com.finance.wealth_service.exception.NotFoundException;
 import com.finance.wealth_service.observability.WealthMetrics;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import java.util.UUID;
+import java.util.Optional;
 
 @Service
 public class CreateRecurringAction {
@@ -38,11 +41,19 @@ public class CreateRecurringAction {
         this.metrics = metrics;
     }
 
-    public Recurring execute(AuthenticatedUser user, CreateRecurringRequest request) {
+    public Created<Recurring> execute(AuthenticatedUser user, CreateRecurringRequest request) {
         UUID userId = userPort.findUserId(user).orElseThrow(() -> {
             metrics.recordRecurring("create", "not_found");
             return new NotFoundException("User not found");
         });
+        Optional<Recurring> repeat = RepeatedCreate.of(request.id(),
+                () -> recurringRepository.findRecurringByIdForUser(user.subject(), user.issuer(), request.id()),
+                () -> recurringRepository.existsById(request.id()),
+                stored -> sameContent(request, stored),
+                "Recurring");
+        if (repeat.isPresent()) {
+            return Created.repeated(repeat.get());
+        }
 
         Leg from = legs.resolve(user, request.fromAccountId(), request.fromBucketId());
         Leg to = legs.resolve(user, request.toAccountId(), request.toBucketId());
@@ -56,6 +67,7 @@ public class CreateRecurringAction {
             throw new InvalidRequestException("endsOn must not be before startsOn");
 
         Recurring created = recurringRepository.save(new Recurring(
+                request.id(),
                 userId,
                 request.name(),
                 from == null ? null : from.accountId(),
@@ -70,6 +82,22 @@ public class CreateRecurringAction {
                 request.endsOn(),
                 request.mode()));
         metrics.recordRecurring("create", "created");
-        return created;
+        return Created.made(created);
+    }
+
+    /** The schedule as it was asked for; {@code nextOn} moves as occurrences are handled, so it is left out. */
+    private static boolean sameContent(CreateRecurringRequest request, Recurring stored) {
+        return stored.getName().equals(request.name())
+                && RepeatedCreate.sameSide(request.fromAccountId(), request.fromBucketId(),
+                        stored.getProviderAccountId(), stored.getSourceBucketId())
+                && RepeatedCreate.sameSide(request.toAccountId(), request.toBucketId(),
+                        stored.getDestinationAccountId(), stored.getDestinationBucketId())
+                && RepeatedCreate.sameAmount(request.transactionAmount(), stored.getTransactionAmount())
+                && stored.getCategory() == request.category()
+                && stored.getFrequency() == request.frequency()
+                && stored.getDay() == request.day()
+                && stored.getStartsOn().equals(request.startsOn())
+                && Objects.equals(stored.getEndsOn(), request.endsOn())
+                && stored.getMode() == request.mode();
     }
 }

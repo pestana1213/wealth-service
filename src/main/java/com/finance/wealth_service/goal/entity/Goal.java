@@ -13,7 +13,6 @@ import java.util.Objects;
 public class Goal {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Version
@@ -35,6 +34,12 @@ public class Goal {
     }
 
     public Goal(UUID bucketId, BigDecimal goalAmount, LocalDate goalObjective) {
+        this(null, bucketId, goalAmount, goalObjective);
+    }
+
+    /** {@code id} is the one the client chose, or null to make a new one. */
+    public Goal(UUID id, UUID bucketId, BigDecimal goalAmount, LocalDate goalObjective) {
+        this.id = id == null ? UUID.randomUUID() : id;
         this.bucketId = bucketId;
         setGoalAmount(goalAmount);
         this.goalObjective = goalObjective;

@@ -66,7 +66,7 @@ public class Ledger {
             applyToAccounts(movement, lockedAccounts);
             applyToBuckets(movement, lockedBuckets);
             Transaction transaction = new Transaction(
-                    ownerOf(lockedAccounts),
+                    movement.id(), ownerOf(lockedAccounts),
                     accountOf(movement.from()), accountOf(movement.to()),
                     bucketOf(movement.from()),  bucketOf(movement.to()),
                     movement.amount(), movement.type(), movement.category(),

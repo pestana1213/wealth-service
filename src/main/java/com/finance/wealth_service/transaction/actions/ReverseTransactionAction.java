@@ -72,7 +72,7 @@ public class ReverseTransactionAction {
     }
 
     private static Movement mirrorOf(AuthenticatedUser user, DeviceId device, Transaction original) {
-        return new Movement(user,
+        return new Movement(null, user,
                 leg(original.getDestinationAccountId(), original.getDestinationBucketId()),
                 leg(original.getProviderAccountId(), original.getSourceBucketId()),
                 original.getTransactionAmount(),

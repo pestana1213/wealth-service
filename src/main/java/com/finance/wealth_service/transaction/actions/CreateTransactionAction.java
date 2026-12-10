@@ -4,12 +4,15 @@ import com.finance.wealth_service.auth.AuthenticatedUser;
 
 import com.finance.wealth_service.bucket.entity.Bucket;
 import com.finance.wealth_service.bucket.port.BucketPort;
+import com.finance.wealth_service.common.Created;
 import com.finance.wealth_service.common.DeviceId;
+import com.finance.wealth_service.common.RepeatedCreate;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.transaction.dto.CreateTransactionRequest;
 import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.common.Movement;
 import com.finance.wealth_service.transaction.entity.Transaction;
+import com.finance.wealth_service.transaction.repository.TransactionRepository;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,7 @@ import com.finance.wealth_service.exception.WealthException;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.Optional;
 
 /**
  * Guards the request, hands the movement to the {@link Ledger} and turns what
@@ -31,20 +35,45 @@ public class CreateTransactionAction {
     private final Ledger ledger;
     private final BucketPort bucketPort;
     private final WealthMetrics metrics;
+    private final TransactionRepository transactions;
 
-    public CreateTransactionAction(Ledger ledger, WealthMetrics metrics, BucketPort bucketPort) {
+    public CreateTransactionAction(Ledger ledger, WealthMetrics metrics, BucketPort bucketPort,
+                                   TransactionRepository transactions) {
         this.ledger = ledger;
         this.bucketPort = bucketPort;
         this.metrics = metrics;
+        this.transactions = transactions;
     }
 
-    public Transaction execute(AuthenticatedUser user, DeviceId device, CreateTransactionRequest request) {
-        return record(() -> {
+    /** A repeat of an earlier create with the same id moves no money and is not counted again. */
+    public Created<Transaction> execute(AuthenticatedUser user, DeviceId device, CreateTransactionRequest request) {
+        Optional<Transaction> repeat = RepeatedCreate.of(request.id(),
+                () -> transactions.findOwnedBy(request.id(), user.subject(), user.issuer()),
+                () -> transactions.existsById(request.id()),
+                stored -> sameContent(request, stored),
+                "Transaction");
+        if (repeat.isPresent()) {
+            return Created.repeated(repeat.get());
+        }
+        return Created.made(record(() -> {
             Leg from = resolve(user, request.fromAccountId(), request.fromBucketId());
             Leg to   = resolve(user, request.toAccountId(),   request.toBucketId());
-            return post(new Movement(user, from, to, request.transactionAmount(), request.category(),
+            return post(new Movement(request.id(), user, from, to, request.transactionAmount(), request.category(),
                     request.occurredAt(), request.description(), null, null, device));
-        });
+        }));
+    }
+
+    /** A reversal or a confirmed occurrence is never what a plain create made. */
+    private static boolean sameContent(CreateTransactionRequest request, Transaction stored) {
+        return stored.getReversalOf() == null && stored.getRecurringId() == null
+                && RepeatedCreate.sameSide(request.fromAccountId(), request.fromBucketId(),
+                        stored.getProviderAccountId(), stored.getSourceBucketId())
+                && RepeatedCreate.sameSide(request.toAccountId(), request.toBucketId(),
+                        stored.getDestinationAccountId(), stored.getDestinationBucketId())
+                && RepeatedCreate.sameAmount(request.transactionAmount(), stored.getTransactionAmount())
+                && stored.getCategory() == request.category()
+                && stored.getOccurredAt().equals(request.occurredAt())
+                && Objects.equals(stored.getDescription(), request.description());
     }
 
     public Transaction execute(Movement movement) {

@@ -23,6 +23,7 @@ import java.util.UUID;
  * which also has to check them on a partial update against the stored values.
  */
 public record CreateRecurringRequest(
+        UUID id,
         @NotBlank @Size(max = 255) String name,
         UUID fromAccountId,
         UUID fromBucketId,

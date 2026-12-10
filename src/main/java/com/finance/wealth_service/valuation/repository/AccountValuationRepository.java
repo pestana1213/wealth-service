@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface AccountValuationRepository extends JpaRepository<AccountValuation, UUID> {
@@ -31,6 +32,17 @@ public interface AccountValuationRepository extends JpaRepository<AccountValuati
             ORDER BY account_id, valued_at DESC, created_at DESC
             """, nativeQuery = true)
     List<AccountValuation> findLatestPerAccount(@Param("accountIds") Collection<UUID> accountIds);
+
+    /** The valuation, if its account belongs to the caller. */
+    @Query(value = """
+            SELECT v.* FROM account_valuations v
+            JOIN accounts a ON a.id = v.account_id
+            JOIN users u ON u.id = a.user_id
+            WHERE v.id = :valuationId AND u.subject = :subject AND u.issuer = :issuer""",
+            nativeQuery = true)
+    Optional<AccountValuation> findOwnedBy(@Param("valuationId") UUID valuationId,
+                                           @Param("subject") String subject,
+                                           @Param("issuer") String issuer);
 
     @Query(value = """
         SELECT v.* FROM account_valuations v

@@ -80,7 +80,7 @@ public class ConfirmOccurrenceAction {
         BigDecimal amount = request.transactionAmount() == null
                 ? recurring.getTransactionAmount() : request.transactionAmount();
         LocalDate occurredAt = request.occurredAt() == null ? occurrence : request.occurredAt();
-        Movement movement = new Movement(user,
+        Movement movement = new Movement(null, user,
                 leg(recurring.getProviderAccountId(), recurring.getSourceBucketId()),
                 leg(recurring.getDestinationAccountId(), recurring.getDestinationBucketId()),
                 amount, recurring.getCategory(), occurredAt, recurring.getName(), null,

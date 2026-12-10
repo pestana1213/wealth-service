@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public record CreateTransactionRequest(
+        UUID id,
         UUID fromAccountId,
         UUID fromBucketId,
         UUID toAccountId,
