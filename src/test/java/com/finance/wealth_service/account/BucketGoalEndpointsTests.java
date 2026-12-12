@@ -51,7 +51,6 @@ class BucketGoalEndpointsTests {
         accountId = accounts.saveAndFlush(new Account(user.getId(), "Bank")).getId();
     }
 
-    /** A bucket body for the caller's account, with the remaining fields supplied by the test. */
     String bucketBody(String fields) {
         return "{\"accountId\":\"" + accountId + "\"" + (fields.isEmpty() ? "" : "," + fields) + "}";
     }

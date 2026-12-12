@@ -22,7 +22,7 @@ public class GetClientConfig {
 
     @GetMapping("/client-config")
     @Operation(summary = "Get the public client apps use to sign in",
-            description = "Public. Returns the identity provider issuer and the public PKCE client id. Answers 404 when the server has no public client configured.")
+            description = "Public endpoint that returns the issuer and public PKCE client id, or 404 when no public client is configured.")
     public ClientConfigResponse get() {
         if (clientId == null || clientId.isBlank()) {
             throw new NotFoundException("This server has no public client for apps; set OIDC_PUBLIC_CLIENT_ID");

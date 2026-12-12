@@ -22,7 +22,7 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
                                   @Param("subject") String subject,
                                   @Param("issuer") String issuer);
 
-    /** Locks the account if it belongs to the caller; fails at once if another movement holds it. */
+    /** Locks the caller's account. NOWAIT fails at once when another movement holds the lock. */
     @Query(value = """
             SELECT a.* FROM accounts a
             JOIN users u ON u.id = a.user_id

@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.util.Objects;
 import java.util.UUID;
 
-/** An occurrence the user chose to skip, so it is never due again. */
 @Entity
 @Table(name = "recurring_skips")
 public class RecurringSkip {

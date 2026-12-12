@@ -23,7 +23,7 @@ public class GetRecurring {
 
     @GetMapping("/v1/recurring")
     @Operation(summary = "List recurring movements",
-            description = "All of the caller's recurring movements, soonest next occurrence first; finished ones last.")
+            description = "Lists the caller's recurrings by next occurrence, with finished ones last.")
     public List<RecurringResponse> list(@AuthenticationPrincipal AuthenticatedUser user) {
         return action.execute(user).stream().map(RecurringResponse::from).toList();
     }

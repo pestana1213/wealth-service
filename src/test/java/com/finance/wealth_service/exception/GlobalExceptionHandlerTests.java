@@ -30,7 +30,7 @@ class GlobalExceptionHandlerTests {
 
     @BeforeEach
     void setup() {
-        // Any signed-in identity reaches the handlers; none of these requests needs a provisioned user.
+        // None of these requests needs a provisioned user, so any signed-in identity works.
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
                 .defaultRequest(get("/").with(signedInAs(TestUsers.stranger()))).build();
     }

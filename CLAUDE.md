@@ -1,7 +1,6 @@
 # wealth-service: rules for agents
 
-Each rule is paired with what enforces it. `./mvnw verify` (what CI runs) and
-`./mvnw test` both run every check below, in the validate phase.
+`./mvnw verify`, which CI runs, and `./mvnw test` both run every check below in the validate phase.
 
 | Rule | Enforced by |
 | --- | --- |

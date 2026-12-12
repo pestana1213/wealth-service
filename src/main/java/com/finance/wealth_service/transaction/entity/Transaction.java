@@ -17,10 +17,8 @@ public class Transaction implements Persistable<UUID> {
     @Id
     private UUID id;
 
-    // No @Version here, so Spring Data cannot tell a new row from a stored one by
-    // the id alone, which the client may choose: without this flag, save() would
-    // merge instead of insert, and a merge onto an id that already exists
-    // overwrites that row instead of failing on the primary key.
+    // The client may choose the id and there is no @Version, so without this flag save()
+    // merges, overwriting an existing row instead of failing on the primary key.
     @Transient
     private boolean isNew = true;
 
@@ -90,7 +88,6 @@ public class Transaction implements Persistable<UUID> {
                 transactionAmount, type, category, occurredAt, description, reversalOf);
     }
 
-    /** {@code id} is the one the client chose, or null to make a new one. */
     public Transaction(UUID id, UUID userId, UUID providerAccountId, UUID destinationAccountId, UUID sourceBucketId, UUID destinationBucketId, BigDecimal transactionAmount, TransactionType type, TransactionCategory category, LocalDate occurredAt, String description, UUID reversalOf) {
         this.id = id == null ? UUID.randomUUID() : id;
         this.reversalOf = reversalOf;
@@ -127,7 +124,7 @@ public class Transaction implements Persistable<UUID> {
         return reversalOf;
     }
 
-    /** Marks this transaction as the given occurrence of a recurring; call before it is saved. */
+    /** Call before saving; the columns are not updatable. */
     public void linkToRecurring(UUID recurringId, LocalDate occurrenceOn) {
         this.recurringId = Objects.requireNonNull(recurringId, "recurringId is required");
         this.occurrenceOn = Objects.requireNonNull(occurrenceOn, "occurrenceOn is required");
@@ -141,7 +138,7 @@ public class Transaction implements Persistable<UUID> {
         return occurrenceOn;
     }
 
-    /** Records which device sent the request that made this transaction; call before it is saved. */
+    /** Call before saving; the column is not updatable. */
     public void recordedOn(DeviceId device) {
         this.deviceId = device.value();
     }

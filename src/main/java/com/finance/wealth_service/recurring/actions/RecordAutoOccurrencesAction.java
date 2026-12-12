@@ -4,6 +4,8 @@ import com.finance.wealth_service.account.port.UserPort;
 import com.finance.wealth_service.auth.AuthenticatedUser;
 import com.finance.wealth_service.exception.ConflictException;
 import com.finance.wealth_service.exception.WealthException;
+import com.finance.wealth_service.observability.RecurringOperation;
+import com.finance.wealth_service.observability.RecurringResult;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.recurring.actions.AutoClaims.ClaimedRecurring;
 import com.finance.wealth_service.recurring.entity.Recurring;
@@ -31,16 +33,13 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
- * Records every due AUTO occurrence, oldest first, through the same movement as a
- * confirm. Workers claim one owner at a time from {@link AutoClaims}. Each occurrence
- * is its own transaction, so a refusal rolls back only that one and holds the rest of
- * its schedule until a later run.
+ * Each occurrence is its own transaction, so a refusal rolls back only that one. The refused occurrence
+ * and the rest of its schedule wait for a later run.
  */
 @Service
 public class RecordAutoOccurrencesAction {
 
     private static final Logger log = LoggerFactory.getLogger(RecordAutoOccurrencesAction.class);
-    private static final String OPERATION = "auto";
     private static final String UNKNOWN_REASON = "This occurrence could not be recorded";
 
     private final RecurringRepository recurringRepository;
@@ -91,7 +90,7 @@ public class RecordAutoOccurrencesAction {
         this.lease = lease;
     }
 
-    /** Counts for one run. {@code recurrings} is how many it claimed. */
+    /** {@code recurrings} counts the recurrings claimed, not occurrences. */
     public record AutoRun(int recurrings, int recorded, int refused, int conflicts, int failed) {
 
         public static final AutoRun NONE = new AutoRun(0, 0, 0, 0, 0);
@@ -119,7 +118,6 @@ public class RecordAutoOccurrencesAction {
         }
     }
 
-    /** One worker: claims owners one at a time and records each, until no owner is left. */
     private AutoRun work(LocalDate today, UUID run) {
         return Stream.generate(() -> claims.claim(today, run, maxAttempts, lease))
                 .takeWhile(claimed -> !claimed.isEmpty())
@@ -127,7 +125,6 @@ public class RecordAutoOccurrencesAction {
                 .reduce(AutoRun.NONE, AutoRun::plus);
     }
 
-    /** Records one owner's claimed recurrings, oldest due first, then ends the lease. */
     private AutoRun recordOwner(List<ClaimedRecurring> claimed, LocalDate today, UUID run) {
         try {
             return claimed.stream()
@@ -139,7 +136,7 @@ public class RecordAutoOccurrencesAction {
         }
     }
 
-    /** Records the recurring's due occurrences in order, stopping at the first one not recorded. */
+    /** Stops at the first occurrence not recorded, so the later ones wait behind it. */
     private AutoRun recordDue(UUID recurringId, LocalDate today) {
         return Stream.iterate(Tried.START, tried -> tried != Tried.DONE,
                         tried -> tried.goOn() ? tryNext(recurringId, today) : Tried.DONE)
@@ -147,32 +144,31 @@ public class RecordAutoOccurrencesAction {
                 .reduce(AutoRun.NONE, AutoRun::plus);
     }
 
-    /** Tries the oldest due occurrence in a transaction of its own. */
     private Tried tryNext(UUID recurringId, LocalDate today) {
         Attempt attempt = new Attempt();
         Step step;
         try {
             step = transactionTemplate.execute(_ -> recordNext(recurringId, today, attempt));
         } catch (ConflictException | OptimisticLockingFailureException | DataIntegrityViolationException exception) {
-            metrics.recordRecurring(OPERATION, "conflict");
+            metrics.recordRecurring(RecurringOperation.AUTO, RecurringResult.CONFLICT);
             log.warn("Occurrence {} of recurring {} was handled concurrently; left for a later run: {}",
                     attempt.occurrence, recurringId, exception.getMessage());
             return Tried.last(AutoRun.CONFLICT);
         } catch (WealthException refusal) {
-            metrics.recordRecurring(OPERATION, "refused");
+            metrics.recordRecurring(RecurringOperation.AUTO, RecurringResult.REFUSED);
             log.info("Occurrence {} of recurring {} was refused and stays pending: {}",
                     attempt.occurrence, recurringId, refusal.getMessage());
             hold(recurringId, attempt.occurrence, refusal.getMessage());
             return Tried.last(AutoRun.REFUSED);
         } catch (RuntimeException exception) {
-            metrics.recordRecurring(OPERATION, "failed");
+            metrics.recordRecurring(RecurringOperation.AUTO, RecurringResult.FAILED);
             log.error("Could not record occurrence {} of recurring {}", attempt.occurrence, recurringId, exception);
             return Tried.last(AutoRun.FAILED);
         }
         return switch (step) {
             case NOTHING_DUE -> Tried.last(AutoRun.NONE);
             case RECORDED -> {
-                metrics.recordRecurring(OPERATION, "recorded");
+                metrics.recordRecurring(RecurringOperation.AUTO, RecurringResult.RECORDED);
                 log.debug("Recorded occurrence {} of recurring {}", attempt.occurrence, recurringId);
                 yield new Tried(AutoRun.RECORDED, true);
             }
@@ -183,7 +179,6 @@ public class RecordAutoOccurrencesAction {
         };
     }
 
-    /** One occurrence, in the caller's transaction: the oldest due one, if any. */
     private Step recordNext(UUID recurringId, LocalDate today, Attempt attempt) {
         Recurring recurring = recurringRepository.findById(recurringId).orElse(null);
         if (recurring == null || recurring.getMode() != RecurringMode.AUTO
@@ -209,7 +204,7 @@ public class RecordAutoOccurrencesAction {
         return step;
     }
 
-    /** Keeps the refused occurrence pending with the ledger's reason, in a new transaction. */
+    /** Runs in a new transaction because the refused one rolled back. */
     private void hold(UUID recurringId, LocalDate occurrence, String message) {
         String reason = message == null || message.isBlank() ? UNKNOWN_REASON : message;
         try {
@@ -229,12 +224,11 @@ public class RecordAutoOccurrencesAction {
 
     private enum Step { NOTHING_DUE, RECORDED, ALREADY_RECORDED }
 
-    /** The occurrence being tried, known to the caller even when its transaction throws. */
+    /** Holds the occurrence outside the transaction, so the catch blocks can log it. */
     private static final class Attempt {
         LocalDate occurrence;
     }
 
-    /** What one try counts for, and whether the next occurrence is tried after it. */
     private record Tried(AutoRun counted, boolean goOn) {
         static final Tried START = new Tried(AutoRun.NONE, true);
         static final Tried DONE = new Tried(AutoRun.NONE, false);

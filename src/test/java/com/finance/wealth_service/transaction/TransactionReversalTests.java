@@ -32,11 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Undoing a transaction records a compensating one instead of deleting the
- * original: the balances return to where they were and the history keeps both
- * rows.
- */
+/** A reversal restores the balances and the history keeps both rows. */
 @SpringBootTest
 @Transactional
 class TransactionReversalTests {
@@ -168,9 +164,8 @@ class TransactionReversalTests {
     }
 
     /**
-     * The original credited ETF while it lived in the broker account. Once ETF is
-     * emptied and moved to the bank, the mirror would debit the broker for a bucket
-     * that is no longer there, so it is refused and nothing moves.
+     * The original credited ETF in the broker. Once ETF moves to the bank, the mirror
+     * would debit the broker for a bucket no longer there, so it is refused.
      */
     @Test
     void refusesToReverseWhenTheBucketHasMovedToAnotherAccount() throws Exception {

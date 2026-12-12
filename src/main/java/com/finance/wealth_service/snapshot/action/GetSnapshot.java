@@ -5,6 +5,7 @@ import com.finance.wealth_service.account.repository.AccountRepository;
 import com.finance.wealth_service.bucket.repository.BucketRepository;
 import com.finance.wealth_service.exception.NotFoundException;
 import com.finance.wealth_service.goal.repository.GoalRepository;
+import com.finance.wealth_service.observability.SnapshotResult;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.recurring.repository.RecurringRepository;
 import com.finance.wealth_service.recurring.repository.RecurringSkipRepository;
@@ -53,23 +54,22 @@ public class GetSnapshot {
   }
 
   /**
-   * One consistent view for all seven queries: under Postgres' default READ
-   * COMMITTED each query would see its own moment, and a movement saved in
-   * between would arrive without the balance it changed.
+   * REPEATABLE_READ makes all seven queries read one moment. Under READ COMMITTED a movement
+   * saved between two queries would arrive without the balance it changed.
    */
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public SnapshotResponse getSnapshot(AuthenticatedUser user) {
     long started = System.nanoTime();
     try {
       SnapshotResponse snapshot = read(user);
-      metrics.recordSnapshot("ok", System.nanoTime() - started);
+      metrics.recordSnapshot(SnapshotResult.OK, System.nanoTime() - started);
       metrics.recordSnapshotRows(rows(snapshot));
       return snapshot;
     } catch (NotFoundException notProvisioned) {
-      metrics.recordSnapshot("not_found", System.nanoTime() - started);
+      metrics.recordSnapshot(SnapshotResult.NOT_FOUND, System.nanoTime() - started);
       throw notProvisioned;
     } catch (RuntimeException failure) {
-      metrics.recordSnapshot("error", System.nanoTime() - started);
+      metrics.recordSnapshot(SnapshotResult.ERROR, System.nanoTime() - started);
       throw failure;
     }
   }

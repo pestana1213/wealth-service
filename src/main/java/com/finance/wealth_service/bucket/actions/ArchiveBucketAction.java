@@ -21,9 +21,8 @@ public class ArchiveBucketAction {
     }
 
     /**
-     * Archiving is idempotent. The row is kept so that the transaction history can
-     * still name the bucket, and money must be moved out first: a non-zero balance
-     * would silently vanish from the allocated total.
+     * Keeps the row so the transaction history still names the bucket. A non-zero balance
+     * would drop out of the allocated total, so the money must move out first.
      */
     @Transactional
     public void execute(AuthenticatedUser user, UUID bucketId) {

@@ -47,8 +47,7 @@ class TransactionActionIntegrationTests {
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired tools.jackson.databind.ObjectMapper mapper;
     @org.springframework.beans.factory.annotation.Value("${local.server.port}") int port;
-    // The HTTP tests go through the real security filter chain, so the decoder
-    // stands in for the identity provider and turns the test token into the caller's identity.
+    // The HTTP tests run the real security filter chain; this decoder turns the test token into the caller.
     static final String TOKEN = "test-token";
     @MockitoBean JwtDecoder jwtDecoder;
     UUID userId;
@@ -87,7 +86,6 @@ class TransactionActionIntegrationTests {
         });
     }
 
-    /** An income into the bank, or straight into one of its buckets. */
     CreateTransactionRequest request(UUID targetBucket, TransactionCategory category) {
         return targetBucket == null
                 ? movement(null, null, accountId, null, category)

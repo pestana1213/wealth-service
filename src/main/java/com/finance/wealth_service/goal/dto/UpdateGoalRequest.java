@@ -7,14 +7,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Omitted fields are left unchanged. A goal's bucket is fixed: pointing a goal at
- * another bucket means a different goal.
- *
- * <p>{@code goalObjective} follows JSON Merge Patch (RFC 7396): omitted keeps the
- * date, sent as {@code null} removes it. A record cannot tell those two apart, as
- * both arrive as {@code null}, so this is a class whose setter notes that the field
- * was sent. Jackson calls a setter only for properties present in the body,
- * explicit nulls included.
+ * Jackson calls a setter only for keys in the body, explicit nulls included, so
+ * {@code goalObjectiveSent} tells an omitted date from one sent as null. A record cannot.
  */
 public class UpdateGoalRequest {
     @Positive
@@ -39,22 +33,19 @@ public class UpdateGoalRequest {
         this.version = version;
     }
 
-    /** The new target amount, or null to keep the current one. */
     public BigDecimal goalAmount() {
         return goalAmount;
     }
 
-    /** True when the body named goalObjective, even as null. */
     public boolean goalObjectiveSent() {
         return goalObjectiveSent;
     }
 
-    /** The new date; null with {@link #goalObjectiveSent()} means remove it. */
     public LocalDate goalObjective() {
         return goalObjective;
     }
 
-    /** The version of the goal this edit is based on, or null to apply it whatever the version. */
+    /** Null applies the edit whatever the goal's version. */
     public Long version() {
         return version;
     }

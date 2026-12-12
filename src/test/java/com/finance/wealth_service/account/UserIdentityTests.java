@@ -15,7 +15,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
-/** Work without a request (the AUTO job) knows only the local user id and needs the token identity back. */
+/** The AUTO job knows only the local user id and needs the token identity back. */
 @SpringBootTest
 @Transactional
 class UserIdentityTests {

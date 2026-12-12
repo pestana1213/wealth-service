@@ -30,11 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Correcting and retiring a bucket. Deleting a bucket archives it: the money it
- * held must have been moved out first, the dashboard stops showing it, new
- * transactions cannot use it, and the existing history keeps naming it.
- */
+/** Deleting a bucket archives it. */
 @SpringBootTest
 @Transactional
 class BucketLifecycleTests {
@@ -185,7 +181,6 @@ class BucketLifecycleTests {
         assertThat(buckets.findById(empty).orElseThrow().getAccountId()).isEqualTo(brokerId);
     }
 
-    /** Re-pointing a bucket that holds money would move the claim without moving the money. */
     @Test
     void refusesToMoveABucketThatStillHoldsMoney() throws Exception {
         UUID brokerId = accounts.saveAndFlush(new Account(userId, "Broker")).getId();

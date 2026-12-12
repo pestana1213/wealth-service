@@ -17,7 +17,6 @@ public interface GoalRepository extends JpaRepository<Goal, UUID> {
             nativeQuery = true)
     List<Goal> findByUserId(@Param("userId") UUID userId);
 
-    /** The goal, if its bucket belongs to the caller. */
     @Query(value = """
             SELECT g.* FROM goals g
             JOIN buckets b ON b.id = g.bucket_id

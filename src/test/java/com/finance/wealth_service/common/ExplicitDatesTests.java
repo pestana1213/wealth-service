@@ -34,10 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * A change made offline reaches the server later, maybe days later. The day it applies
- * to travels with it: {@code occurredAt} on a reversal, {@code occurrenceOn} on a confirm
- * or skip, {@code asOf} on a schedule change. Without them the server's today is used,
- * as before. A confirm or skip sent twice lands once.
+ * An offline change can reach the server days later, so it carries the day it applies to: {@code occurredAt}
+ * on a reversal, {@code occurrenceOn} on a confirm or skip, {@code asOf} on a schedule change. Without one,
+ * the server uses today.
  */
 @SpringBootTest
 @Transactional
@@ -103,8 +102,6 @@ class ExplicitDatesTests {
                 .andExpect(jsonPath("$[0].dueOn").value(today.toString()));
     }
 
-    // Reversal
-
     @Test
     void aReversalWithOccurredAtIsDatedOnThatDay() throws Exception {
         UUID salary = income(today.minusDays(3));
@@ -136,8 +133,6 @@ class ExplicitDatesTests {
         send(post("/transactions/" + salary + "/reversal"), "{\"occurredAt\":\"" + today.plusDays(1) + "\"}")
                 .andExpect(status().isBadRequest());
     }
-
-    // Confirm
 
     @Test
     void confirmingAnOccurrenceTwiceAnswersTheFirstTransactionAndRecordsNothingMore() throws Exception {
@@ -198,8 +193,6 @@ class ExplicitDatesTests {
         assertThat(transactions.findByUserId(userId)).isEmpty();
     }
 
-    // Skip
-
     @Test
     void skippingAnOccurrenceTwiceAnswers200AndSkipsNothingMore() throws Exception {
         UUID recurring = weeklySince(7);
@@ -232,8 +225,6 @@ class ExplicitDatesTests {
         skip(recurring, today.minusDays(7)).andExpect(status().isConflict());
         assertOnlyDueToday(recurring);
     }
-
-    // Schedule change
 
     @Test
     void aScheduleChangeWithAsOfCountsTheNextOccurrenceFromThatDay() throws Exception {

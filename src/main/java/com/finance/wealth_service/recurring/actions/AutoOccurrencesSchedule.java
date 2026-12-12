@@ -1,5 +1,6 @@
 package com.finance.wealth_service.recurring.actions;
 
+import com.finance.wealth_service.observability.AutoRunResult;
 import com.finance.wealth_service.observability.WealthMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,10 +12,6 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Runs the AUTO job every hour and once at startup. A run never throws, and one that
- * starts while another is going is skipped.
- */
 @Component
 public class AutoOccurrencesSchedule {
 
@@ -48,12 +45,12 @@ public class AutoOccurrencesSchedule {
         try {
             RecordAutoOccurrencesAction.AutoRun run = action.execute(LocalDate.now());
             long elapsed = System.nanoTime() - started;
-            metrics.recordAutoRun("ok", elapsed);
+            metrics.recordAutoRun(AutoRunResult.OK, elapsed);
             log.info("AUTO recurring run: {} recurrings claimed, {} recorded, {} refused, {} conflicts, {} failed in {} ms",
                     run.recurrings(), run.recorded(), run.refused(), run.conflicts(), run.failed(),
                     elapsed / 1_000_000);
         } catch (RuntimeException exception) {
-            metrics.recordAutoRun("error", System.nanoTime() - started);
+            metrics.recordAutoRun(AutoRunResult.ERROR, System.nanoTime() - started);
             log.error("AUTO recurring run failed", exception);
         } finally {
             running.unlock();

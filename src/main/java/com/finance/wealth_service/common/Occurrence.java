@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 import java.util.UUID;
 
-/** One scheduled occurrence of a recurring: which recurring, and the day it was due. */
+/** One scheduled occurrence of a recurring, identified by the day it was due. */
 public record Occurrence(UUID recurringId, LocalDate on) {
 
     public Occurrence {

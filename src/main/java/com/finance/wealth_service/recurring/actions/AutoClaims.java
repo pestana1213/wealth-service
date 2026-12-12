@@ -14,15 +14,15 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
- * Hands the AUTO job's workers one owner at a time and leases that owner's
- * recurrings, so two workers never record the same owner.
+ * Gives each AUTO worker one owner at a time and leases that owner's recurrings,
+ * so two workers never record the same owner.
  */
 @Component
 class AutoClaims {
 
     private static final Logger log = LoggerFactory.getLogger(AutoClaims.class);
 
-    /** No row: no owner is left. One row of nulls: another worker leased the owner first. */
+    /** Returns no row when no owner is left, and one row of nulls when another worker leased the owner first. */
     private static final String CLAIM = """
             WITH owner AS (
                 SELECT u.id FROM users u
@@ -62,14 +62,12 @@ class AutoClaims {
         this.jdbc = jdbc;
     }
 
-    /** A claimed recurring and the occurrence it is due from. */
     record ClaimedRecurring(UUID id, LocalDate nextOn) {
-        /** Oldest due first. */
         static final Comparator<ClaimedRecurring> DUE_ORDER =
                 Comparator.comparing(ClaimedRecurring::nextOn).thenComparing(ClaimedRecurring::id);
     }
 
-    /** The next owner's recurrings, claimed and leased. Empty when no owner is left. */
+    /** Empty when no owner is left. */
     List<ClaimedRecurring> claim(LocalDate today, UUID run, int maxAttempts, Duration lease) {
         return Stream.generate(() -> claimOnce(today, run, maxAttempts, lease))
                 .filter(rows -> !lostToAnotherWorker(rows))

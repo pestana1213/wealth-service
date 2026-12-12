@@ -15,12 +15,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Origin and destination follow the same rules as {@code POST /transactions}: no origin
- * is an income, no destination is an expense, both is a transfer.
- *
- * <p>{@code day} is checked here only against 1–31. The range that depends on the
- * frequency (1–7 for WEEKLY) and {@code endsOn >= startsOn} are checked by the action,
- * which also has to check them on a partial update against the stored values.
+ * No origin is an income, no destination is an expense, both is a transfer. The action checks the WEEKLY
+ * day range and {@code endsOn >= startsOn}, because an update must check them against stored values too.
  */
 public record CreateRecurringRequest(
         UUID id,

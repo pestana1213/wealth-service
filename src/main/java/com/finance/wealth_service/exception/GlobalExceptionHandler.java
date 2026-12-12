@@ -26,10 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Renders every error as an RFC 9457 problem detail ({@code application/problem+json}).
- * Spring MVC exceptions are handled by the base class; this maps the service's own
- * {@link WealthException} subtypes to their status codes and adds field-level
- * validation errors, persistence conflicts and a catch-all 500.
+ * Renders every error as an RFC 9457 problem detail. The base class handles Spring MVC exceptions.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -122,7 +119,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
     }
 
-    /** Every stale edit is refused here, so it is counted here, once, whichever record it was. */
+    /** Every stale edit ends here, so the metric counts each one once. */
     @ExceptionHandler(StaleVersionException.class)
     public ResponseEntity<Object> handleStaleVersion(StaleVersionException ex) {
         metrics.recordStaleEdit(ex.record());

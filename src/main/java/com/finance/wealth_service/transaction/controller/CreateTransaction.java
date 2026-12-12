@@ -23,7 +23,7 @@ public class CreateTransaction {
     }
 
     @PostMapping("/transactions")
-    @Operation(summary = "Create a transaction", description = "Records an income, expense or transfer and updates affected balances. A repeat with the same id and content answers 200 with the record made the first time.")
+    @Operation(summary = "Create a transaction", description = "Records an income, expense or transfer; a repeat with the same id and content returns 200 with the first record.")
     public ResponseEntity<CreateTransactionResponse> create(@AuthenticationPrincipal AuthenticatedUser user, DeviceId device,
                                             @Valid @RequestBody CreateTransactionRequest request) {
         return action.execute(user, device, request).respond(CreateTransactionResponse::from);

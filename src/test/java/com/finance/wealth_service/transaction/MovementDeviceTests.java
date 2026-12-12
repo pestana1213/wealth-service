@@ -31,9 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Requests may name the device that sends them in {@code X-Device-Id}, and the
- * history says which device recorded each movement. A request that names none,
- * or names it badly, behaves as it did before the header existed.
+ * A request may name its device in {@code X-Device-Id} and the history shows it.
+ * A missing or malformed header records no device and changes nothing else.
  */
 @SpringBootTest
 @Transactional

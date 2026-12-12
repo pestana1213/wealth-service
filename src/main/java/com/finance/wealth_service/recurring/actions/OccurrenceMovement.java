@@ -11,7 +11,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** The movement for one occurrence, used by confirm and by the AUTO job. */
 final class OccurrenceMovement {
 
     private OccurrenceMovement() {

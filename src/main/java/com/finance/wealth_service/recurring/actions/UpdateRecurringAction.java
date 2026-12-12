@@ -7,6 +7,9 @@ import com.finance.wealth_service.exception.InvalidRequestException;
 import com.finance.wealth_service.exception.NotFoundException;
 import com.finance.wealth_service.exception.StaleVersionException;
 import com.finance.wealth_service.exception.WealthException;
+import com.finance.wealth_service.observability.RecurringOperation;
+import com.finance.wealth_service.observability.RecurringResult;
+import com.finance.wealth_service.observability.StaleRecord;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.recurring.dto.RecurringResponse;
 import com.finance.wealth_service.recurring.dto.UpdateRecurringRequest;
@@ -27,7 +30,6 @@ import java.util.UUID;
 public class UpdateRecurringAction {
 
     private static final Logger log = LoggerFactory.getLogger(UpdateRecurringAction.class);
-    private static final String OPERATION = "update";
 
     private final RecurringRepository recurringRepository;
     private final RecurringLegResolver legs;
@@ -47,24 +49,24 @@ public class UpdateRecurringAction {
     public Recurring execute(AuthenticatedUser user, UUID recurringId, UpdateRecurringRequest request) {
         try {
             Recurring updated = transactionTemplate.execute(_ -> update(user, recurringId, request));
-            metrics.recordRecurring(OPERATION, "updated");
+            metrics.recordRecurring(RecurringOperation.UPDATE, RecurringResult.UPDATED);
             log.info("Updated recurring {}", recurringId);
             return updated;
         } catch (OptimisticLockingFailureException exception) {
-            metrics.recordRecurring(OPERATION, "conflict");
+            metrics.recordRecurring(RecurringOperation.UPDATE, RecurringResult.CONFLICT);
             log.warn("Recurring {} changed while it was being updated", recurringId);
             throw new ConflictException("This recurring changed while it was being updated; refresh to see its current state",
                     exception);
         } catch (StaleVersionException exception) {
-            metrics.recordRecurring(OPERATION, "stale");
+            metrics.recordRecurring(RecurringOperation.UPDATE, RecurringResult.STALE);
             log.info("Refused a stale update of recurring {}: {}", recurringId, exception.getMessage());
             throw exception;
         } catch (NotFoundException exception) {
-            metrics.recordRecurring(OPERATION, "not_found");
+            metrics.recordRecurring(RecurringOperation.UPDATE, RecurringResult.NOT_FOUND);
             log.debug("Recurring {} not found for update", recurringId);
             throw exception;
         } catch (WealthException exception) {
-            metrics.recordRecurring(OPERATION, "invalid");
+            metrics.recordRecurring(RecurringOperation.UPDATE, RecurringResult.INVALID);
             log.info("Rejected update of recurring {}: {}", recurringId, exception.getMessage());
             throw exception;
         }
@@ -74,7 +76,7 @@ public class UpdateRecurringAction {
         Recurring recurring = recurringRepository
                 .findRecurringByIdForUser(user.subject(), user.issuer(), recurringId)
                 .orElseThrow(() -> new NotFoundException("Recurring not found"));
-        StaleVersionException.check("Recurring", request.version(), recurring.getVersion(),
+        StaleVersionException.check(StaleRecord.RECURRING, request.version(), recurring.getVersion(),
                 () -> RecurringResponse.from(recurring));
 
         updateLegs(user, recurring, request);

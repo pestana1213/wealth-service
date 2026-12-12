@@ -22,7 +22,7 @@ public class CreateBucket {
     }
 
     @PostMapping("/buckets")
-    @Operation(summary = "Create a bucket", description = "Creates a bucket with an optional initial allocation. A repeat with the same id and content answers 200 with the record made the first time.")
+    @Operation(summary = "Create a bucket", description = "Creates a bucket with an optional initial amount; a repeat with the same id and content returns 200 with the first record.")
     public ResponseEntity<CreateBucketResponse> create(@AuthenticationPrincipal AuthenticatedUser user,
                                        @Valid @RequestBody CreateBucketRequest request) {
         return action.execute(user, request).respond(CreateBucketResponse::from);

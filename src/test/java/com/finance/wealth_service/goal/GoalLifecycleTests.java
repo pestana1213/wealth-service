@@ -31,10 +31,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Revising and dropping a goal. Nothing references a goal, so deleting one
- * removes the row.
- */
 @SpringBootTest
 @Transactional
 class GoalLifecycleTests {
@@ -125,7 +121,6 @@ class GoalLifecycleTests {
     @Test
     void deletedGoalLeavesTheDashboard() throws Exception {
         mvc.perform(delete("/goals/" + goalId)).andExpect(status().isNoContent());
-        // The bucket stays; only its goal is gone.
         mvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accounts[0].buckets[0].name").value("House"))
@@ -142,7 +137,7 @@ class GoalLifecycleTests {
                 .andExpect(jsonPath("$.accounts[0].buckets[0].goals[0].goalObjective").value("2027-12-31"));
     }
 
-    /** Several goals on one bucket are milestones over the same money, soonest first. */
+    /** Several goals on one bucket are milestones over the same money. */
     @Test
     void showsEveryGoalOfABucketSoonestFirst() throws Exception {
         UUID bucketId = goals.findById(goalId).orElseThrow().getBucketId();

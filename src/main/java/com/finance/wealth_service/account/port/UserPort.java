@@ -10,9 +10,9 @@ public interface UserPort {
 
     Optional<UUID> findUserId(AuthenticatedUser user);
 
-    /** Like {@link #findUserId} but answers 404 when the caller was never provisioned through {@code /users/me}. */
+    /** Throws NotFoundException, a 404, when the caller never called {@code POST /users/me}. */
     UUID requireUserId(AuthenticatedUser user);
 
-    /** The token identity of a local user, for work without a request. Empty when there is no such user. */
+    /** Returns the token identity of a local user, for jobs that run without a request. */
     Optional<AuthenticatedUser> findIdentity(UUID userId);
 }

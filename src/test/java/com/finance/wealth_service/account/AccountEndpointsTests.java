@@ -53,8 +53,8 @@ class AccountEndpointsTests {
         return signedInAs(new AuthenticatedUser(ISSUER, subject));
     }
 
-    // Registration commits its own transaction, as it does in production, where
-    // nothing wraps the controller. The rows use random subjects and emails.
+    // Registration commits its own transaction, as in production, so these tests run outside the test
+    // transaction. Random subjects and emails keep the committed rows apart.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @Test
     void registersSignedInUserWithProfileFromIdentityProvider() throws Exception {
@@ -72,8 +72,6 @@ class AccountEndpointsTests {
         assertThat(saved.getSubject()).isEqualTo(subject);
     }
 
-    // Registration commits its own transaction, as it does in production, where
-    // nothing wraps the controller. The rows use random subjects and emails.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @Test
     void registersUserWithoutVerifiedEmail() throws Exception {
@@ -84,8 +82,6 @@ class AccountEndpointsTests {
                 .andExpect(jsonPath("$.email").doesNotExist());
     }
 
-    // Registration commits its own transaction, as it does in production, where
-    // nothing wraps the controller. The rows use random subjects and emails.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @Test
     void registeringTwiceReturnsTheSameUserWithoutAskingTheIdentityProviderAgain() throws Exception {
@@ -101,8 +97,6 @@ class AccountEndpointsTests {
         verify(userInfo, times(1)).fetch("token-" + subject);
     }
 
-    // Registration commits its own transaction, as it does in production, where
-    // nothing wraps the controller. The rows use random subjects and emails.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @Test
     void rejectsEmailAlreadyRegisteredByAnotherIdentity() throws Exception {

@@ -20,7 +20,7 @@ public class GetOrCreateUser {
 
     @PostMapping("/users/me")
     @Operation(summary = "Get or create the signed-in user",
-            description = "Returns the local user for the token's identity, creating it on first use with the name and email from the identity provider.")
+            description = "Returns the local user for the token, and creates it from the identity provider profile on the first call.")
     public UserResponse getOrCreate(UserAuthentication authentication) {
         User user = action.execute(authentication.getPrincipal(), authentication.getCredentials().getTokenValue());
         return new UserResponse(user.getId(), user.getName(), user.getEmail());

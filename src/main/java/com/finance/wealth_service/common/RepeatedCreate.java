@@ -12,29 +12,16 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * The check every create runs when the client names the id of the record. The app
- * sends a create again when it cannot tell whether the first send arrived, so a
- * repeat must land once:
- * <ul>
- *   <li>no id, or an id nothing has yet: empty, and the caller creates the record;</li>
- *   <li>the caller's record with the same content: that record, answered with 200;</li>
- *   <li>the caller's record with other content: 409;</li>
- *   <li>another user's record: 404, as if it did not exist, so ids reveal nothing.</li>
- * </ul>
- * Content is compared with the record as it is now. Two requests racing with the same
- * new id both find nothing; the second insert then fails on the primary key, which
- * answers 409, and the client's next resend gets the 200.
+ * Checks a create that names its own id, so a resent create lands once. Another user's id answers 404,
+ * as if it did not exist. Two racing requests with the same new id both pass this check; the second
+ * insert then fails on the primary key with 409.
  */
 public final class RepeatedCreate {
 
     private RepeatedCreate() {
     }
 
-    /**
-     * @param ownedByCaller the record with {@code id}, if it is the caller's
-     * @param existsAtAll   whether any user has a record with {@code id}
-     * @param what          the record's name for the problem detail, such as "Account"
-     */
+    /** {@code what} names the record in the problem detail, such as "Account". */
     public static <T> Optional<T> of(UUID id, Supplier<Optional<T>> ownedByCaller, BooleanSupplier existsAtAll,
                                      Predicate<T> sameContent, String what) {
         if (id == null) {
@@ -54,9 +41,8 @@ public final class RepeatedCreate {
     }
 
     /**
-     * Whether a stored side of a movement is the side a request named. A request names
-     * an account or a bucket; a stored side keeps the bucket's account too, so a bucket
-     * is compared by itself.
+     * A request names an account or a bucket, but a stored side keeps the bucket's account too,
+     * so a bucket is compared alone.
      */
     public static boolean sameSide(UUID requestedAccount, UUID requestedBucket,
                                    UUID storedAccount, UUID storedBucket) {
@@ -66,7 +52,7 @@ public final class RepeatedCreate {
         return Objects.equals(requestedAccount, storedAccount) && storedBucket == null;
     }
 
-    /** Amounts compared by value, so 10.0 and 10.00 are the same. */
+    /** Compares by value, so 10.0 equals 10.00. */
     public static boolean sameAmount(BigDecimal requested, BigDecimal stored) {
         return requested == null ? stored == null : stored != null && requested.compareTo(stored) == 0;
     }

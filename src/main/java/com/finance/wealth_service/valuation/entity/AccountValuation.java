@@ -15,10 +15,8 @@ public class AccountValuation implements Persistable<UUID> {
     @Id
     private UUID id;
 
-    // No @Version here, so Spring Data cannot tell a new row from a stored one by
-    // the id alone, which the client may choose: without this flag, save() would
-    // merge instead of insert, and a merge onto an id that already exists
-    // overwrites that row instead of failing on the primary key.
+    // The client may choose the id and there is no @Version, so without this flag save() would
+    // merge, overwriting an existing row with that id instead of failing on the primary key.
     @Transient
     private boolean isNew = true;
 
@@ -31,8 +29,7 @@ public class AccountValuation implements Persistable<UUID> {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal value;
 
-    // The account balance on valuedAt. It can be negative, as an account can be
-    // overdrawn. Null on rows recorded before the column existed.
+    // The account balance on valuedAt, negative when overdrawn. Null on rows older than the column.
     @Column(name = "invested_money", precision = 19, scale = 2)
     private BigDecimal investedMoney;
 
@@ -51,7 +48,7 @@ public class AccountValuation implements Persistable<UUID> {
         this(null, accountId, value, investedMoney, valuedAt);
     }
 
-    /** {@code id} is the one the client chose, or null to make a new one. */
+    /** {@code id} is the one the client chose, or null for a random one. */
     public AccountValuation(UUID id, UUID accountId, BigDecimal value, BigDecimal investedMoney, LocalDate valuedAt) {
         this.id = id == null ? UUID.randomUUID() : id;
         this.accountId = accountId;

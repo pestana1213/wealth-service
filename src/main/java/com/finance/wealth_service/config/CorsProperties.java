@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.util.List;
 
 /**
- * Origins allowed to call the API from a browser. Empty means CORS is off.
- * An unset environment variable binds as a single blank entry, so blanks are dropped.
+ * Origins allowed to call the API from a browser, empty to turn CORS off.
+ * An unset environment variable binds as one blank entry, so blanks are dropped.
  */
 @ConfigurationProperties("wealth.cors")
 record CorsProperties(List<String> allowedOrigins) {

@@ -39,10 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Two devices can edit the same record. An edit may carry the {@code version} of the
- * record its device saw; when the record has changed since, the edit is refused with
- * 409 and the record as it is now, so the app can show both. Without a version, an
- * edit is applied as before.
+ * An edit may carry the {@code version} its device saw. A stale one answers 409 with the current record,
+ * so the app can show both. An edit without a version always applies.
  */
 @SpringBootTest
 @Transactional
@@ -56,7 +54,6 @@ class VersionedEditsTests {
     UUID bankId;
     UUID bucketId;
 
-    /** Each editable record: how to make one, and two different edits of one field. */
     enum Editable {
         ACCOUNT("account", "/accounts", "name", "\"Savings\"", "\"Holidays\""),
         BUCKET("bucket", "/buckets", "name", "\"Boat\"", "\"Bike\""),
@@ -103,7 +100,6 @@ class VersionedEditsTests {
         return mvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    /** Creates a record of the kind given and answers the create's response. */
     private JsonNode create(Editable editable) throws Exception {
         String body = switch (editable) {
             case ACCOUNT -> "{\"name\":\"Broker\"}";
@@ -177,7 +173,7 @@ class VersionedEditsTests {
         assertField(editable, current, editable.edit);
         assertThat(current.get("version").asLong()).isGreaterThan(0);
 
-        // The refused edit changed nothing: an edit based on the version just answered goes through.
+        // The refused edit changed nothing, so an edit based on the answered version goes through.
         JsonNode edited = json(send(patch(pathOf(editable, record)),
                 editable.otherEditBody(current.get("version").asLong()))
                 .andExpect(status().isOk()).andReturn());

@@ -30,7 +30,6 @@ public interface RecurringRepository extends JpaRepository<Recurring, UUID> {
     List<Recurring> findAllForUser(@Param("sub") String sub,
                                    @Param("issuer") String issuer);
 
-    /** CONFIRM recurrings due by {@code today}, and AUTO ones the job could not record. */
     @Query(value = """
         SELECT r.* FROM recurring r
         JOIN users u ON u.id = r.user_id

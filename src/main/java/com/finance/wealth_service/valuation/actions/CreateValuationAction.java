@@ -38,7 +38,7 @@ public class CreateValuationAction {
     public Created<AccountValuation> execute(AuthenticatedUser user, UUID accountId, CreateValuationRequest request) {
         Account account = accounts.findOwnedByForUpdate(accountId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Account not found"));
-        // Before the one-per-date rule: a repeat is on the date the first send already took.
+        // Checked before the one-per-date rule, because a repeat has the date the first send took.
         Optional<AccountValuation> repeat = RepeatedCreate.of(request.id(),
                 () -> valuations.findOwnedBy(request.id(), user.subject(), user.issuer()),
                 () -> valuations.existsById(request.id()),
@@ -55,9 +55,8 @@ public class CreateValuationAction {
         if (valuations.existsByAccountIdAndValuedAt(accountId, request.valuedAt())) {
             throw new ConflictException("A valuation is already recorded for this date");
         }
-        // The cost basis is the balance on the valuation date, not today's: a value
-        // recorded for March must be compared with what had been put in by March.
-        // The account lock above keeps new movements out while this is summed.
+        // The cost basis is the balance on the valuation date, so a March value compares with what
+        // was put in by March. The account lock above keeps new movements out during the sum.
         BigDecimal invested = account.getCurrentAmount()
                 .subtract(transactions.netInflowAfter(accountId, request.valuedAt()));
         return Created.made(valuations.saveAndFlush(

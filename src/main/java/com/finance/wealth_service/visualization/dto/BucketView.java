@@ -3,5 +3,5 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
-/** @param goals every goal set on this bucket, soonest objective first; they all read the same balance */
+/** @param goals soonest objective first; every goal reads the bucket's one balance */
 public record BucketView(UUID id, String name, BigDecimal currentAmount, List<GoalView> goals, Long version) {}

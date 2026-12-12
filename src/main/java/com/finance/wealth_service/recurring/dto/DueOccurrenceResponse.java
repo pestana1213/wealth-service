@@ -8,10 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * One occurrence waiting on the user. {@code reason} is why the AUTO job could not
- * record it, and null for CONFIRM.
- */
+/** {@code reason} is why the AUTO job could not record the occurrence, and null for CONFIRM. */
 public record DueOccurrenceResponse(
         UUID recurringId,
         String name,

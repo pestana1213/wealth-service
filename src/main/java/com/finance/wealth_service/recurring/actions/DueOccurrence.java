@@ -24,9 +24,8 @@ final class DueOccurrence {
     }
 
     /**
-     * The occurrence a request named, checked to be the one to handle now. Occurrences are
-     * handled in order, so it must be the oldest pending one. Callers first look for an
-     * occurrence already handled, which is answered as a repeat rather than refused here.
+     * Occurrences are handled in order, so the named one must be the oldest pending. Callers check for an
+     * occurrence already handled first, because this method refuses it instead of answering a repeat.
      */
     static LocalDate named(Recurring recurring, LocalDate occurrence, LocalDate today) {
         requireConfirmMode(recurring);

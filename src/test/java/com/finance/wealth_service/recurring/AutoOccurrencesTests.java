@@ -51,16 +51,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * S5. The server records AUTO recurrings itself: every occurrence due up to today, once,
- * oldest first, on its own date. One the ledger refuses stays pending, with the rest of
- * that schedule, and is listed as due with the ledger's reason.
- *
- * <p>Not {@code @Transactional}: the job opens one transaction per occurrence, and a
- * refusal must roll back only its own. So each test commits its data under fresh users
- * and removes it afterwards, and every assertion is scoped to those users, since the job
- * sees every user's AUTO recurrings. A test that checks a run's totals first runs the
- * job until a run claims nothing, so every recurring left due today by earlier tests has
- * used up today's attempts and the totals count only its own.
+ * The class is not {@code @Transactional} because the job opens one transaction per occurrence. Each test
+ * commits data under fresh users and asserts only on them. A test that checks run totals first runs the job
+ * until it claims nothing, so recurrings left due by earlier tests do not count.
  */
 @SpringBootTest
 class AutoOccurrencesTests {
@@ -103,7 +96,7 @@ class AutoOccurrencesTests {
         return buckets.saveAndFlush(new Bucket(user.getId(), accountId, "Car", new BigDecimal(amount))).getId();
     }
 
-    /** A weekly recurring on today's weekday from {@code daysAgo} days ago: due on today-14, today-7 and today for 14. */
+    /** Starts {@code daysAgo} days ago on today's weekday, so 14 makes it due 14 days ago, 7 days ago and today. */
     private Recurring weeklySince(User user, int daysAgo, UUID from, UUID fromBucket, UUID to, String amount,
                                   RecurringMode mode) {
         return recurrings.saveAndFlush(new Recurring(user.getId(), "Weekly", from, to, fromBucket, null,
@@ -111,12 +104,10 @@ class AutoOccurrencesTests {
                 today.getDayOfWeek().getValue(), today.minusDays(daysAgo), null, mode));
     }
 
-    /** A weekly AUTO income of 10.00 into the account. */
     private Recurring autoIncome(User user, UUID accountId) {
         return weeklySince(user, 14, null, null, accountId, "10.00", RecurringMode.AUTO);
     }
 
-    /** A weekly AUTO expense of 50.00 out of the bucket. */
     private Recurring autoFromBucket(User user, UUID accountId, UUID bucketId) {
         return weeklySince(user, 14, accountId, bucketId, null, "50.00", RecurringMode.AUTO);
     }
@@ -154,7 +145,6 @@ class AutoOccurrencesTests {
                 recurring.getId());
     }
 
-    /** How many of these owners' recurrings still carry a lease. */
     private int leasedRecurringsOf(List<User> owners) {
         return owners.stream()
                 .mapToInt(owner -> jdbc.queryForObject(
@@ -182,8 +172,6 @@ class AutoOccurrencesTests {
         return MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
                 .defaultRequest(get("/").with(signedInAs(user))).build();
     }
-
-    // Contract (a): recorded once each, on their own dates
 
     @Test
     void everyDueOccurrenceIsRecordedOnItsOwnDateOldestFirst() {
@@ -249,8 +237,6 @@ class AutoOccurrencesTests {
         assertThat(reload(salary).getNextOn()).isEqualTo(today.plusDays(7));
         assertThat(accounts.findById(accountId).orElseThrow().getCurrentAmount()).isEqualByComparingTo("30.00");
     }
-
-    // Contract (b): a refused occurrence stays pending with the reason
 
     @Test
     void aRefusedOccurrenceStaysPendingWithTheRestOfTheSchedule() throws Exception {
@@ -371,8 +357,6 @@ class AutoOccurrencesTests {
         mvc.perform(post("/v1/recurring/" + insurance.getId() + "/skip")).andExpect(status().isConflict());
     }
 
-    // Contract (c): CONFIRM is left to the user
-
     @Test
     void confirmRecurringsAreLeftForTheUser() throws Exception {
         User user = user("Confirm untouched");
@@ -417,8 +401,6 @@ class AutoOccurrencesTests {
         assertThat(movementsOf(user)).isEmpty();
         assertThat(reload(salary).getNextOn()).isEqualTo(today.plusDays(7));
     }
-
-    // Workers claim one owner at a time, each owner once a day
 
     @Test
     void oneRunRecordsEveryOwnersOccurrencesExactlyOnce() {

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.finance.wealth_service.exception.NotFoundException;
 import com.finance.wealth_service.exception.StaleVersionException;
+import com.finance.wealth_service.observability.StaleRecord;
 
 import java.util.UUID;
 
@@ -25,7 +26,7 @@ public class UpdateGoalAction {
     public Goal execute(AuthenticatedUser user, UUID goalId, UpdateGoalRequest request) {
         Goal goal = goals.findOwnedBy(goalId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Goal not found"));
-        StaleVersionException.check("Goal", request.version(), goal.getVersion(),
+        StaleVersionException.check(StaleRecord.GOAL, request.version(), goal.getVersion(),
                 () -> CreateGoalResponse.from(goal));
         if (request.goalAmount() != null) {
             goal.setGoalAmount(request.goalAmount());

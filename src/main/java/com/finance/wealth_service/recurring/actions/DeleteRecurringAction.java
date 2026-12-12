@@ -3,6 +3,8 @@ package com.finance.wealth_service.recurring.actions;
 import com.finance.wealth_service.auth.AuthenticatedUser;
 import com.finance.wealth_service.exception.ConflictException;
 import com.finance.wealth_service.exception.NotFoundException;
+import com.finance.wealth_service.observability.RecurringOperation;
+import com.finance.wealth_service.observability.RecurringResult;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.recurring.entity.Recurring;
 import com.finance.wealth_service.recurring.repository.RecurringRepository;
@@ -18,7 +20,6 @@ import java.util.UUID;
 public class DeleteRecurringAction {
 
     private static final Logger log = LoggerFactory.getLogger(DeleteRecurringAction.class);
-    private static final String OPERATION = "delete";
 
     private final RecurringRepository recurringRepository;
     private final TransactionTemplate transactionTemplate;
@@ -35,15 +36,15 @@ public class DeleteRecurringAction {
     public void execute(AuthenticatedUser user, UUID recurringId) {
         try {
             transactionTemplate.executeWithoutResult(_ -> delete(user, recurringId));
-            metrics.recordRecurring(OPERATION, "deleted");
+            metrics.recordRecurring(RecurringOperation.DELETE, RecurringResult.DELETED);
             log.info("Deleted recurring {}", recurringId);
         } catch (OptimisticLockingFailureException exception) {
-            metrics.recordRecurring(OPERATION, "conflict");
+            metrics.recordRecurring(RecurringOperation.DELETE, RecurringResult.CONFLICT);
             log.warn("Recurring {} changed while it was being deleted", recurringId);
             throw new ConflictException("This recurring changed while it was being deleted; refresh to see its current state",
                     exception);
         } catch (NotFoundException exception) {
-            metrics.recordRecurring(OPERATION, "not_found");
+            metrics.recordRecurring(RecurringOperation.DELETE, RecurringResult.NOT_FOUND);
             log.debug("Recurring {} not found for delete", recurringId);
             throw exception;
         }
