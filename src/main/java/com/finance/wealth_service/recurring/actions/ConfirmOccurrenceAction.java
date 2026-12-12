@@ -3,9 +3,7 @@ package com.finance.wealth_service.recurring.actions;
 import com.finance.wealth_service.auth.AuthenticatedUser;
 import com.finance.wealth_service.common.Created;
 import com.finance.wealth_service.common.DeviceId;
-import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.common.Movement;
-import com.finance.wealth_service.common.Occurrence;
 import com.finance.wealth_service.exception.ConflictException;
 import com.finance.wealth_service.exception.NotFoundException;
 import com.finance.wealth_service.exception.WealthException;
@@ -110,19 +108,11 @@ public class ConfirmOccurrenceAction {
         BigDecimal amount = request.transactionAmount() == null
                 ? recurring.getTransactionAmount() : request.transactionAmount();
         LocalDate occurredAt = request.occurredAt() == null ? occurrence : request.occurredAt();
-        Movement movement = new Movement(null, user,
-                leg(recurring.getProviderAccountId(), recurring.getSourceBucketId()),
-                leg(recurring.getDestinationAccountId(), recurring.getDestinationBucketId()),
-                amount, recurring.getCategory(), occurredAt, recurring.getName(), null,
-                new Occurrence(recurring.getId(), occurrence), device);
+        Movement movement = OccurrenceMovement.of(recurring, user, occurrence, amount, occurredAt, device);
 
         Transaction transaction = createTransaction.execute(movement);
         recurring.advance();
         recurringRepository.saveAndFlush(recurring);
         return Created.made(transaction);
-    }
-
-    private static Leg leg(UUID accountId, UUID bucketId) {
-        return accountId == null ? null : new Leg(accountId, bucketId);
     }
 }

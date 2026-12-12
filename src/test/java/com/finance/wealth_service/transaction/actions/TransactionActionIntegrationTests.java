@@ -24,6 +24,11 @@ import com.finance.wealth_service.exception.InvalidRequestException;
 import com.finance.wealth_service.exception.WealthException;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -304,13 +309,13 @@ class TransactionActionIntegrationTests {
 
     @Test
     void httpRequestsCommitBalancesToDatabase() throws Exception {
-        try (var client = java.net.http.HttpClient.newHttpClient()) {
+        try (HttpClient client = HttpClient.newHttpClient()) {
             record Step(CreateTransactionRequest request, String bank, String house) {}
             for (Step step : new Step[]{
                     new Step(request(bucketId, TransactionCategory.HOUSE), "130.25", "50.25"),
                     new Step(movement(accountId, null, null, null, TransactionCategory.HOUSE), "100.00", "50.25"),
                     new Step(movement(null, bucketId, null, otherBucketId, TransactionCategory.OTHER), "69.75", "20.00")}) {
-                var response = client.send(java.net.http.HttpRequest.newBuilder(
+                HttpResponse<String> response = client.send(java.net.http.HttpRequest.newBuilder(
                                 java.net.URI.create("http://localhost:" + port + "/transactions"))
                         .header("Content-Type", "application/json")
                         .header("Authorization", "Bearer " + TOKEN)
@@ -333,18 +338,18 @@ class TransactionActionIntegrationTests {
 
     @Test
     void lockedAccountOrBucketReturnsConflictWithoutPartialUpdates() throws Exception {
-        try (var client = java.net.http.HttpClient.newHttpClient()) {
+        try (HttpClient client = HttpClient.newHttpClient()) {
             for (String table : new String[]{"accounts", "buckets"}) {
                 UUID lockedId = table.equals("accounts") ? accountId : bucketId;
-                try (var connection = java.util.Objects.requireNonNull(jdbc.getDataSource()).getConnection()) {
+                try (Connection connection = java.util.Objects.requireNonNull(jdbc.getDataSource()).getConnection()) {
                     connection.setAutoCommit(false);
-                    try (var statement = connection.prepareStatement("select id from " + table + " where id = ? for update")) {
+                    try (PreparedStatement statement = connection.prepareStatement("select id from " + table + " where id = ? for update")) {
                         statement.setObject(1, lockedId);
-                        try (var rows = statement.executeQuery()) {
+                        try (ResultSet rows = statement.executeQuery()) {
                             assertThat(rows.next()).isTrue();
                         }
                     }
-                    var response = client.send(java.net.http.HttpRequest.newBuilder(
+                    HttpResponse<String> response = client.send(java.net.http.HttpRequest.newBuilder(
                                     java.net.URI.create("http://localhost:" + port + "/transactions"))
                             .timeout(java.time.Duration.ofSeconds(5))
                             .header("Content-Type", "application/json")

@@ -17,8 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WealthMetricsPrometheusContractTests {
 
     private String scrape(String... outcomes) {
-        var registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
-        var metrics = new WealthMetrics(registry);
+        PrometheusMeterRegistry registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
+        WealthMetrics metrics = new WealthMetrics(registry);
         for (String outcome : outcomes) {
             metrics.recordTransaction(outcome, 1_000_000);
         }
@@ -33,6 +33,10 @@ class WealthMetricsPrometheusContractTests {
         metrics.recordSnapshotRows(5_000);
         metrics.recordStaleEdit("account");
         metrics.recordStaleEdit("recurring");
+        metrics.recordRecurring("auto", "recorded");
+        metrics.recordRecurring("auto", "refused");
+        metrics.recordAutoRun("ok", 1_000_000);
+        metrics.recordAutoRun("error", 1_000_000);
         return registry.scrape();
     }
 
@@ -44,6 +48,25 @@ class WealthMetricsPrometheusContractTests {
         assertThat(scrape).contains("result=\"created\"");
         assertThat(scrape).contains("result=\"not_found\"");
         assertThat(scrape).contains("operation=\"create\"");
+    }
+
+    @Test
+    void countsAutoRecurringOccurrencesByResult() {
+        String scrape = scrape("created");
+        assertThat(scrape).containsPattern(
+                "wealth_recurring_total\\{[^}]*operation=\"auto\"[^}]*result=\"recorded\"");
+        assertThat(scrape).containsPattern(
+                "wealth_recurring_total\\{[^}]*operation=\"auto\"[^}]*result=\"refused\"");
+    }
+
+    @Test
+    void timesAutoRunsByResult() {
+        String scrape = scrape("created");
+        assertThat(seriesNames(scrape)).contains(
+                "wealth_recurring_auto_duration_seconds_bucket",
+                "wealth_recurring_auto_duration_seconds_count");
+        assertThat(scrape).containsPattern("wealth_recurring_auto_duration_seconds_count\\{[^}]*result=\"ok\"");
+        assertThat(scrape).containsPattern("wealth_recurring_auto_duration_seconds_count\\{[^}]*result=\"error\"");
     }
 
     @Test

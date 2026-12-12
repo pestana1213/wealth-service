@@ -7,6 +7,7 @@ import com.finance.wealth_service.auth.AuthenticatedUser;
 import org.springframework.stereotype.Service;
 import com.finance.wealth_service.exception.NotFoundException;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,5 +28,11 @@ public class GetUserId implements UserPort {
     public UUID requireUserId(AuthenticatedUser user) {
         return findUserId(user)
                 .orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    @Override
+    public Optional<AuthenticatedUser> findIdentity(UUID userId) {
+        Objects.requireNonNull(userId, "userId");
+        return users.findById(userId).map(u -> new AuthenticatedUser(u.getIssuer(), u.getSubject()));
     }
 }

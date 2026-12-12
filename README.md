@@ -244,8 +244,19 @@ for weekly, 1–31 otherwise), a `startsOn` date and an optional `endsOn`.
 
 In `CONFIRM` mode, due occurrences appear in `GET /v1/recurring/due`. Each one
 is either confirmed, which records it as a transaction (optionally with a
-different amount or date), or skipped. `AUTO` mode is accepted but is not yet
-recorded automatically.
+different amount or date), or skipped.
+
+In `AUTO` mode the service records due occurrences itself, every hour and at
+startup. An occurrence the ledger refuses stays pending and is listed in
+`GET /v1/recurring/due` with the ledger's message as `reason`. The job retries
+it up to 3 times a day.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `RECURRING_AUTO_CRON` | `0 0 * * * *` | When the job runs. `-` turns it off. The contract tests need `*/5 * * * * *`. |
+| `RECURRING_AUTO_WORKERS` | `4` | Owners recorded in parallel. Must be below the connection pool size. |
+| `RECURRING_AUTO_ATTEMPTS` | `3` | Tries per recurring per day. |
+| `RECURRING_AUTO_LEASE` | `PT15M` | How long a worker holds an owner. |
 
 ## Observability
 
@@ -262,6 +273,8 @@ recorded automatically.
   | `wealth_dashboard_duration_seconds` | histogram | `result` = `ok`, `not_found`, `error` |
   | `wealth_dashboard_failures_total` | counter | `reason` = `not_found`, `error` |
   | `wealth_recurring_total` | counter | `operation`, `result` |
+  | `wealth_recurring_auto_duration_seconds` | histogram | `result` = `ok`, `error` |
+  | `wealth_stale_edits_total` | counter | `record` = `account`, `bucket`, `goal`, `recurring` |
   | `wealth_snapshot_duration_seconds` | histogram | `result` = `ok`, `not_found`, `error` |
   | `wealth_snapshot_rows` | histogram | none: rows in one snapshot, all lists together |
 

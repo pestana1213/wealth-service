@@ -88,6 +88,10 @@ public class Recurring {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Why the AUTO job could not record the occurrence at {@code nextOn}. Cleared when {@code nextOn} moves. */
+    @Column(name = "pending_reason")
+    private String pendingReason;
+
     protected Recurring() {
     }
 
@@ -127,6 +131,7 @@ public class Recurring {
         applySchedule(frequency, day, startsOn, endsOn);
         LocalDate from = nextOn == null || today.isAfter(nextOn) ? today : nextOn;
         this.nextOn = occurrenceOnOrAfter(from);
+        this.pendingReason = null;
     }
 
     /** Moves {@code nextOn} to the following occurrence, or to {@code null} past {@code endsOn}. */
@@ -134,6 +139,15 @@ public class Recurring {
         if (nextOn != null) {
             nextOn = occurrenceOnOrAfter(nextOn.plusDays(1));
         }
+        this.pendingReason = null;
+    }
+
+    /** Keeps the occurrence at {@code nextOn} pending, with the reason. */
+    public void holdPending(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("reason is required");
+        }
+        this.pendingReason = reason;
     }
 
     /** The occurrences from {@code nextOn} up to and including {@code until}, in order. */
@@ -227,8 +241,13 @@ public class Recurring {
         this.category = Objects.requireNonNull(category, "category is required");
     }
 
+    /** Changing the mode drops a held reason. */
     public void setMode(RecurringMode mode) {
-        this.mode = Objects.requireNonNull(mode, "mode is required");
+        Objects.requireNonNull(mode, "mode is required");
+        if (mode != this.mode) {
+            this.pendingReason = null;
+        }
+        this.mode = mode;
     }
 
     public UUID getId() {
@@ -297,5 +316,9 @@ public class Recurring {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getPendingReason() {
+        return pendingReason;
     }
 }

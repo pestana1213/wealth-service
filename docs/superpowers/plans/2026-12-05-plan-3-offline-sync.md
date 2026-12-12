@@ -52,11 +52,11 @@ must pass against both the server and `LocalStore`.
 |---|---|
 | S1 | **done**: wealth-service#7, merged 2026-12-10 |
 | S2 | **done**: wealth-service#8, merged 2026-12-12 |
-| S3 | **done** on `feat/s3-versions`, not merged yet |
+| S3 | **done**: wealth-service#9, merged 2026-12-12 |
 | S4 | **done**: wealth-service#5, merged 2026-12-05 |
-| S5 | to do (owner), after S2 |
+| S5 | **done** on `feat/s5-auto-job`, not merged yet |
 | F1 | **done**: wealth-frontend#11, merged 2026-12-06 |
-| F2 | can start once S3 is merged |
+| F2 | can start (S3 merged) |
 
 Each item is done when its file in `wealth-frontend/test/contract/`
 (`s1-client-ids.ts` … `s5-auto-job.ts`) passes:
@@ -129,7 +129,7 @@ it). Paths below are under `src/main/java/com/finance/wealth_service/`.
       another amount; the app compares and shows the difference.
 - [x] Tests: `ExplicitDatesTests` (19); contract S2 12/12.
 
-## S3: optimistic updates: done (`feat/s3-versions`)
+## S3: optimistic updates: done (wealth-service#9)
 
 - [x] Depends on: nothing.
 - [x] Contract: PATCH `/accounts/{id}`, `/buckets/{id}`, `/goals/{id}`,
@@ -169,22 +169,14 @@ it). Paths below are under `src/main/java/com/finance/wealth_service/`.
       (`server.compression.*` unset). With a pull every minute per open device
       (F4), 2.1 MB vs 163 KB matters on mobile data.
 
-## S5: the AUTO job
+## S5: the AUTO job: done (`feat/s5-auto-job`)
 
-- [ ] Depends on: S2.
-- [ ] `@EnableScheduling` on `WealthServiceApplication`.
-- [ ] `recurring/actions/RecordAutoOccurrencesAction.java` (empty today): for
-      every AUTO recurring, record each due occurrence up to today, oldest
-      first, through the same path as confirm. The unique
-      (recurring, occurrence) key makes a second run harmless. A refused
-      occurrence stays pending, with the rest of that schedule, for the next run.
-- [ ] Schedule: `@Scheduled(cron = "${RECURRING_AUTO_CRON:0 0 3 * * *}")`
-      plus one run on `ApplicationReadyEvent`. The contract tests need the cron
-      shortened (`*/5 * * * * *`) while they wait.
-- [ ] `ListDueOccurrencesAction` / `DueOccurrenceResponse`: a pending AUTO
-      occurrence is listed with a `reason` (the ledger's message). CONFIRM
-      occurrences are unchanged.
-- [ ] Movements recorded by the job carry no device id.
+- [x] Records due AUTO occurrences hourly and at startup, in parallel by owner.
+      The README has the settings.
+- [x] A refused occurrence stays pending and is listed in `/v1/recurring/due`
+      with `reason`. The job retries it up to 3 times a day.
+- [x] Movements recorded by the job carry no device id.
+- [x] Tests: `AutoOccurrencesTests`; contract S5 3/3.
 
 ## F1: device copy for server mode: done (wealth-frontend#11)
 

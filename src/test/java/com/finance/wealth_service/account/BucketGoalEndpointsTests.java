@@ -6,6 +6,7 @@ import com.finance.wealth_service.account.repository.AccountRepository;
 import com.finance.wealth_service.account.repository.UserRepository;
 import com.finance.wealth_service.bucket.entity.Bucket;
 import com.finance.wealth_service.bucket.repository.BucketRepository;
+import com.finance.wealth_service.goal.entity.Goal;
 import com.finance.wealth_service.goal.repository.GoalRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
@@ -61,7 +63,7 @@ class BucketGoalEndpointsTests {
     @Test
     void createsBucketWithInitialBalance() throws Exception {
         UUID userId = createUser();
-        var result = mvc.perform(post("/buckets").contentType(MediaType.APPLICATION_JSON)
+        MvcResult result = mvc.perform(post("/buckets").contentType(MediaType.APPLICATION_JSON)
                         .content(bucketBody("\"name\":\" House \",\"currentAmount\":27000.50")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.userId").value(userId.toString()))
@@ -86,14 +88,14 @@ class BucketGoalEndpointsTests {
     void createsGoalWithOptionalDate() throws Exception {
         UUID bucketId = buckets.saveAndFlush(new Bucket(createUser(), accountId, "House")).getId();
         for (String date : new String[]{"", ",\"goalObjective\":\"2027-12-31\""}) {
-            var result = mvc.perform(post("/goals").contentType(MediaType.APPLICATION_JSON)
+            MvcResult result = mvc.perform(post("/goals").contentType(MediaType.APPLICATION_JSON)
                             .content("{\"bucketId\":\"" + bucketId + "\",\"goalAmount\":50000.25" + date + "}"))
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.bucketId").value(bucketId.toString()))
                     .andExpect(jsonPath("$.goalAmount").value(50000.25)).andReturn();
             UUID id = UUID.fromString(mapper.readTree(result.getResponse().getContentAsString()).get("id").asText());
             goals.flush();
-            var goal = goals.findById(id).orElseThrow();
+            Goal goal = goals.findById(id).orElseThrow();
             assertThat(goal.getGoalAmount()).isEqualByComparingTo("50000.25");
             assertThat(goal.getGoalObjective()).isEqualTo(date.isEmpty() ? null : LocalDate.of(2027, 12, 31));
         }
