@@ -8,6 +8,7 @@ ARG OTEL_JAVA_AGENT_VERSION=2.28.1
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 
+COPY config ./config
 COPY src ./src
 RUN mvn -B -q package -DskipTests
 
