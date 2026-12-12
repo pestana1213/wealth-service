@@ -108,7 +108,7 @@ public class GetDashboardAction {
     }
 
     private static GoalView goalView(Goal goal) {
-        return new GoalView(goal.getId(), goal.getGoalAmount(), goal.getGoalObjective());
+        return new GoalView(goal.getId(), goal.getGoalAmount(), goal.getGoalObjective(), goal.getVersion());
     }
 
     private AccountView accountView(Account account, AccountValuation valuation,
@@ -116,14 +116,14 @@ public class GetDashboardAction {
         List<BucketView> bucketViews = accountBuckets.stream()
                 .map(b -> new BucketView(b.getId(), b.getName(), b.getCurrentAmount(),
                         goalsByBucket.getOrDefault(b.getId(), List.of()).stream()
-                                .map(GetDashboardAction::goalView).toList()))
+                                .map(GetDashboardAction::goalView).toList(), b.getVersion()))
                 .toList();
         BigDecimal allocated = sum(bucketViews, BucketView::currentAmount);
         return new AccountView(account.getId(), account.getName(), account.getCurrentAmount(),
                 allocated, account.getCurrentAmount().subtract(allocated),
                 valuation == null ? null : valuation.getValue(),
                 valuation == null ? null : investedOf(valuation, account),
-                bucketViews);
+                bucketViews, account.getVersion());
     }
 
     public List<AccountView> accountViews(UUID userId) {

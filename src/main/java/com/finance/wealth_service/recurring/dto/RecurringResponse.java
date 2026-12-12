@@ -25,7 +25,8 @@ public record RecurringResponse(
         LocalDate startsOn,
         LocalDate endsOn,
         RecurringMode mode,
-        LocalDate nextOn) {
+        LocalDate nextOn,
+        Long version) {
 
     public static RecurringResponse from(Recurring recurring) {
         return new RecurringResponse(
@@ -34,6 +35,6 @@ public record RecurringResponse(
                 recurring.getDestinationAccountId(), recurring.getDestinationBucketId(),
                 recurring.getTransactionAmount(), recurring.getType(), recurring.getCategory(),
                 recurring.getFrequency(), recurring.getDay(), recurring.getStartsOn(),
-                recurring.getEndsOn(), recurring.getMode(), recurring.getNextOn());
+                recurring.getEndsOn(), recurring.getMode(), recurring.getNextOn(), recurring.getVersion());
     }
 }
