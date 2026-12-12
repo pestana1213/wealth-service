@@ -2,13 +2,15 @@ package com.finance.wealth_service.recurring.controller;
 
 import com.finance.wealth_service.auth.AuthenticatedUser;
 import com.finance.wealth_service.recurring.actions.SkipOccurrenceAction;
+import com.finance.wealth_service.recurring.dto.SkipOccurrenceRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -25,9 +27,12 @@ public class SkipOccurrence {
 
     @PostMapping("/v1/recurring/{recurringId}/skip")
     @Operation(summary = "Skip the next occurrence",
-            description = "Marks the recurring's next due occurrence as skipped, recording no transaction, and moves the schedule on.")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void skip(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID recurringId) {
-        action.execute(user, recurringId);
+            description = "Marks the recurring's next due occurrence as skipped, recording no transaction, and moves the "
+                    + "schedule on: 204. With occurrenceOn, skips that occurrence, which must be the next due one; one "
+                    + "already skipped answers 200, one already confirmed answers 409.")
+    public ResponseEntity<Void> skip(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID recurringId,
+                                     @Valid @RequestBody(required = false) SkipOccurrenceRequest request) {
+        boolean isNew = action.execute(user, recurringId, request).isNew();
+        return isNew ? ResponseEntity.noContent().build() : ResponseEntity.ok().build();
     }
 }

@@ -49,6 +49,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     boolean existsByReversalOf(UUID reversalOf);
 
+    Optional<Transaction> findByRecurringIdAndOccurrenceOn(UUID recurringId, LocalDate occurrenceOn);
+
     @Query(value = """
             SELECT t.* FROM transactions t
             JOIN users u ON u.id = t.user_id

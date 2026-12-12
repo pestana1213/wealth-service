@@ -1,14 +1,17 @@
 package com.finance.wealth_service.recurring.actions;
 
 import com.finance.wealth_service.auth.AuthenticatedUser;
+import com.finance.wealth_service.common.Created;
 import com.finance.wealth_service.exception.ConflictException;
 import com.finance.wealth_service.exception.NotFoundException;
 import com.finance.wealth_service.exception.WealthException;
 import com.finance.wealth_service.observability.WealthMetrics;
+import com.finance.wealth_service.recurring.dto.SkipOccurrenceRequest;
 import com.finance.wealth_service.recurring.entity.Recurring;
 import com.finance.wealth_service.recurring.entity.RecurringSkip;
 import com.finance.wealth_service.recurring.repository.RecurringRepository;
 import com.finance.wealth_service.recurring.repository.RecurringSkipRepository;
+import com.finance.wealth_service.transaction.repository.TransactionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,24 +30,35 @@ public class SkipOccurrenceAction {
 
     private final RecurringRepository recurringRepository;
     private final RecurringSkipRepository skipRepository;
+    private final TransactionRepository transactions;
     private final TransactionTemplate transactionTemplate;
     private final WealthMetrics metrics;
 
     public SkipOccurrenceAction(RecurringRepository recurringRepository,
                                 RecurringSkipRepository skipRepository,
+                                TransactionRepository transactions,
                                 TransactionTemplate transactionTemplate,
                                 WealthMetrics metrics) {
         this.recurringRepository = recurringRepository;
         this.skipRepository = skipRepository;
+        this.transactions = transactions;
         this.transactionTemplate = transactionTemplate;
         this.metrics = metrics;
     }
 
-    public void execute(AuthenticatedUser user, UUID recurringId) {
+    /** The occurrence skipped; not new when it had been skipped before. */
+    public Created<LocalDate> execute(AuthenticatedUser user, UUID recurringId, SkipOccurrenceRequest request) {
+        SkipOccurrenceRequest body = request == null ? SkipOccurrenceRequest.EMPTY : request;
         try {
-            LocalDate skipped = transactionTemplate.execute(_ -> skip(user, recurringId));
-            metrics.recordRecurring(OPERATION, "skipped");
-            log.info("Skipped occurrence {} of recurring {}", skipped, recurringId);
+            Created<LocalDate> skipped = transactionTemplate.execute(_ -> skip(user, recurringId, body));
+            if (skipped.isNew()) {
+                metrics.recordRecurring(OPERATION, "skipped");
+                log.info("Skipped occurrence {} of recurring {}", skipped.value(), recurringId);
+            } else {
+                metrics.recordRecurring(OPERATION, "repeated");
+                log.info("Occurrence {} of recurring {} was already skipped", skipped.value(), recurringId);
+            }
+            return skipped;
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException exception) {
             metrics.recordRecurring(OPERATION, "conflict");
             log.warn("Occurrence of recurring {} was handled concurrently: {}",
@@ -61,15 +75,24 @@ public class SkipOccurrenceAction {
         }
     }
 
-    private LocalDate skip(AuthenticatedUser user, UUID recurringId) {
+    private Created<LocalDate> skip(AuthenticatedUser user, UUID recurringId, SkipOccurrenceRequest request) {
         Recurring recurring = recurringRepository
                 .findRecurringByIdForUser(user.subject(), user.issuer(), recurringId)
                 .orElseThrow(() -> new NotFoundException("Recurring not found"));
-        LocalDate occurrence = DueOccurrence.of(recurring, LocalDate.now());
+        LocalDate occurrence;
+        if (request.occurrenceOn() == null) {
+            occurrence = DueOccurrence.of(recurring, LocalDate.now());
+        } else {
+            if (skipRepository.existsByRecurringIdAndOccurrenceOn(recurring.getId(), request.occurrenceOn()))
+                return Created.repeated(request.occurrenceOn());
+            if (transactions.findByRecurringIdAndOccurrenceOn(recurring.getId(), request.occurrenceOn()).isPresent())
+                throw new ConflictException("The occurrence on " + request.occurrenceOn() + " was already recorded");
+            occurrence = DueOccurrence.named(recurring, request.occurrenceOn(), LocalDate.now());
+        }
 
         skipRepository.saveAndFlush(new RecurringSkip(recurring.getId(), occurrence));
         recurring.advance();
         recurringRepository.saveAndFlush(recurring);
-        return occurrence;
+        return Created.made(occurrence);
     }
 }

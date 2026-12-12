@@ -124,7 +124,8 @@ public class UpdateRecurringAction {
         if (endsOn != null && endsOn.isBefore(startsOn))
             throw new InvalidRequestException("endsOn must not be before startsOn");
 
-        recurring.reschedule(frequency, day, startsOn, endsOn, LocalDate.now());
+        LocalDate asOf = request.asOf() != null ? request.asOf() : LocalDate.now();
+        recurring.reschedule(frequency, day, startsOn, endsOn, asOf);
     }
 
     private static Leg leg(UUID accountId, UUID bucketId) {

@@ -6,6 +6,7 @@ import com.finance.wealth_service.transaction.entity.TransactionCategory;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -21,6 +22,9 @@ import java.util.UUID;
  * {@code null} removes it. Jackson calls a setter only for properties present in the
  * body, explicit nulls included, so each of those setters notes that the field was sent.
  * The other fields cannot be removed, so {@code null} just means "keep".
+ *
+ * <p>{@code asOf} is the day a schedule change was made, when it was made on a device
+ * that was offline: the next occurrence is counted from it instead of from today.
  */
 public class UpdateRecurringRequest {
     // Null keeps the name; when sent it must have a non-blank character.
@@ -58,6 +62,9 @@ public class UpdateRecurringRequest {
     private boolean endsOnSent;
 
     private RecurringMode mode;
+
+    @PastOrPresent
+    private LocalDate asOf;
 
     public void setName(String name) {
         this.name = name;
@@ -110,6 +117,10 @@ public class UpdateRecurringRequest {
 
     public void setMode(RecurringMode mode) {
         this.mode = mode;
+    }
+
+    public void setAsOf(LocalDate asOf) {
+        this.asOf = asOf;
     }
 
     /** The new name, or null to keep the current one. */
@@ -191,6 +202,11 @@ public class UpdateRecurringRequest {
     /** The new mode, or null to keep the current one. */
     public RecurringMode mode() {
         return mode;
+    }
+
+    /** The day a schedule change counts from, or null for today. */
+    public LocalDate asOf() {
+        return asOf;
     }
 
     /** True when the update touches the schedule, so {@code nextOn} must be recomputed. */

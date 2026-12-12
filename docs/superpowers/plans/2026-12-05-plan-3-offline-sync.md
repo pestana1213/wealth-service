@@ -50,13 +50,13 @@ must pass against both the server and `LocalStore`.
 
 | Item | State |
 |---|---|
-| S1 | to do (owner) |
-| S2 | to do (owner) |
+| S1 | **done**: wealth-service#7, merged 2026-12-10 |
+| S2 | **done** on `feat/s2-explicit-dates`, not merged yet |
 | S3 | to do (owner) |
 | S4 | **done**: wealth-service#5, merged 2026-12-05 |
 | S5 | to do (owner), after S2 |
 | F1 | **done**: wealth-frontend#11, merged 2026-12-06 |
-| F2 | waits for S1, S2, S3 |
+| F2 | waits for S3 |
 
 Each item is done when its file in `wealth-frontend/test/contract/`
 (`s1-client-ids.ts` … `s5-auto-job.ts`) passes:
@@ -104,10 +104,10 @@ it). Paths below are under `src/main/java/com/finance/wealth_service/`.
 - [ ] Note: a repeated valuation for the same date answers 409 today (one per
       date); with the same id and content it must answer 200.
 
-## S2: explicit dates for replayed actions
+## S2: explicit dates for replayed actions: done (`feat/s2-explicit-dates`)
 
-- [ ] Depends on: nothing.
-- [ ] Contract, replacing each `LocalDate.now()`; missing field = today:
+- [x] Depends on: nothing.
+- [x] Contract, replacing each `LocalDate.now()`; missing field = today:
 
       | Endpoint | Optional field | Today's code |
       |---|---|---|
@@ -116,11 +116,18 @@ it). Paths below are under `src/main/java/com/finance/wealth_service/`.
       | POST `/v1/recurring/{id}/skip` | `occurrenceOn` (new small body) | `recurring/actions/SkipOccurrenceAction.java` |
       | PATCH `/v1/recurring/{id}` | `asOf` (`UpdateRecurringRequest`) | `recurring/actions/UpdateRecurringAction.java` |
 
-- [ ] Confirm or skip of an occurrence already confirmed/skipped: **200** with
+- [x] Confirm or skip of an occurrence already confirmed/skipped: **200** with
       the existing result (the first skip stays 204). Today a second confirm
       records the *next* occurrence: that must stop when `occurrenceOn` is given.
-- [ ] `occurrenceOn` not on the schedule, or not due yet: **400**.
-- [ ] Not covered: confirming an occurrence that was skipped, or the reverse.
+- [x] `occurrenceOn` not on the schedule, or not due yet: **400**. So are
+      `occurredAt` and `asOf` in the future.
+- [x] Decided: confirming an occurrence that was skipped, or skipping one that
+      was confirmed: **409**. Naming an occurrence later than the oldest pending
+      one: **409** (occurrences are handled in order). One older than `nextOn`
+      that was neither confirmed nor skipped (dropped by a reschedule): **409**.
+- [x] A repeated confirm answers the first transaction even if this one named
+      another amount; the app compares and shows the difference.
+- [x] Tests: `ExplicitDatesTests` (19); contract S2 12/12.
 
 ## S3: optimistic updates
 
