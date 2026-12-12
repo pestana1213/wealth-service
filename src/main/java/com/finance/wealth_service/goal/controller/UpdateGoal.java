@@ -28,8 +28,7 @@ public class UpdateGoal {
     @PatchMapping("/goals/{goalId}")
     @Operation(summary = "Update a goal",
             description = "Updates the target amount and/or date. Omitted fields are left unchanged; "
-                    + "goalObjective sent as null removes the date. The bucket is fixed."
-                    + " With version, the edit applies only to that version of the record; otherwise 409 with the record as it is now.")
+                    + "goalObjective sent as null removes the date. The bucket is fixed.")
     public CreateGoalResponse updateGoal(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID goalId,
                                          @Valid @RequestBody UpdateGoalRequest request) {
         return CreateGoalResponse.from(action.execute(user, goalId, request));

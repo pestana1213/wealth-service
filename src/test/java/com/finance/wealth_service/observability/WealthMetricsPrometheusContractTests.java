@@ -31,8 +31,6 @@ class WealthMetricsPrometheusContractTests {
         metrics.recordSnapshot("ok", 1_000_000);
         metrics.recordSnapshot("not_found", 1_000_000);
         metrics.recordSnapshotRows(5_000);
-        metrics.recordStaleEdit("account");
-        metrics.recordStaleEdit("recurring");
         return registry.scrape();
     }
 
@@ -44,14 +42,6 @@ class WealthMetricsPrometheusContractTests {
         assertThat(scrape).contains("result=\"created\"");
         assertThat(scrape).contains("result=\"not_found\"");
         assertThat(scrape).contains("operation=\"create\"");
-    }
-
-    @Test
-    void countsStaleEditsByRecord() {
-        String scrape = scrape("created");
-        assertThat(seriesNames(scrape)).contains("wealth_stale_edits_total");
-        assertThat(scrape).containsPattern("wealth_stale_edits_total\\{[^}]*record=\"account\"");
-        assertThat(scrape).containsPattern("wealth_stale_edits_total\\{[^}]*record=\"recurring\"");
     }
 
     @Test

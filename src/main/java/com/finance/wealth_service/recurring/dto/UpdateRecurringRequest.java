@@ -66,8 +66,6 @@ public class UpdateRecurringRequest {
     @PastOrPresent
     private LocalDate asOf;
 
-    private Long version;
-
     public void setName(String name) {
         this.name = name;
     }
@@ -123,10 +121,6 @@ public class UpdateRecurringRequest {
 
     public void setAsOf(LocalDate asOf) {
         this.asOf = asOf;
-    }
-
-    public void setVersion(Long version) {
-        this.version = version;
     }
 
     /** The new name, or null to keep the current one. */
@@ -213,11 +207,6 @@ public class UpdateRecurringRequest {
     /** The day a schedule change counts from, or null for today. */
     public LocalDate asOf() {
         return asOf;
-    }
-
-    /** The version of the recurring this edit is based on, or null to apply it whatever the version. */
-    public Long version() {
-        return version;
     }
 
     /** True when the update touches the schedule, so {@code nextOn} must be recomputed. */

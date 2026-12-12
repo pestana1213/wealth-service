@@ -17,7 +17,6 @@ public class WealthMetrics {
     public static final String RECURRING = "wealth.recurring";
     public static final String SNAPSHOT_DURATION = "wealth.snapshot.duration";
     public static final String SNAPSHOT_ROWS = "wealth.snapshot.rows";
-    public static final String STALE_EDITS = "wealth.stale.edits";
 
     private final MeterRegistry registry;
 
@@ -43,15 +42,6 @@ public class WealthMetrics {
     public void recordRecurring(String operation, String result) {
         Counter.builder(RECURRING).tag("operation", operation).tag("result", result)
                 .register(registry).increment();
-    }
-
-    /**
-     * An edit refused because it was based on a version of the record that is no longer
-     * current: another device changed it since. By {@code record}: account, bucket, goal
-     * or recurring.
-     */
-    public void recordStaleEdit(String record) {
-        Counter.builder(STALE_EDITS).tag("record", record).register(registry).increment();
     }
 
     /** How long one snapshot took, by result: {@code ok}, {@code not_found} or {@code error}. */

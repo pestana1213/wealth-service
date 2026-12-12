@@ -2,14 +2,12 @@ package com.finance.wealth_service.goal.actions;
 
 import com.finance.wealth_service.auth.AuthenticatedUser;
 
-import com.finance.wealth_service.goal.dto.CreateGoalResponse;
 import com.finance.wealth_service.goal.dto.UpdateGoalRequest;
 import com.finance.wealth_service.goal.entity.Goal;
 import com.finance.wealth_service.goal.repository.GoalRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.finance.wealth_service.exception.NotFoundException;
-import com.finance.wealth_service.exception.StaleVersionException;
 
 import java.util.UUID;
 
@@ -25,8 +23,6 @@ public class UpdateGoalAction {
     public Goal execute(AuthenticatedUser user, UUID goalId, UpdateGoalRequest request) {
         Goal goal = goals.findOwnedBy(goalId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Goal not found"));
-        StaleVersionException.check("Goal", request.version(), goal.getVersion(),
-                () -> CreateGoalResponse.from(goal));
         if (request.goalAmount() != null) {
             goal.setGoalAmount(request.goalAmount());
         }

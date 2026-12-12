@@ -3,11 +3,9 @@ package com.finance.wealth_service.bucket.actions;
 import com.finance.wealth_service.auth.AuthenticatedUser;
 
 import com.finance.wealth_service.account.port.AccountPort;
-import com.finance.wealth_service.bucket.dto.CreateBucketResponse;
 import com.finance.wealth_service.bucket.dto.UpdateBucketRequest;
 import com.finance.wealth_service.bucket.entity.Bucket;
 import com.finance.wealth_service.bucket.repository.BucketRepository;
-import com.finance.wealth_service.exception.StaleVersionException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.finance.wealth_service.exception.ConflictException;
@@ -30,8 +28,6 @@ public class UpdateBucketAction {
     public Bucket execute(AuthenticatedUser user, UUID bucketId, UpdateBucketRequest request) {
         Bucket bucket = buckets.findOwnedBy(bucketId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Bucket not found"));
-        StaleVersionException.check("Bucket", request.version(), bucket.getVersion(),
-                () -> CreateBucketResponse.from(bucket));
         if (bucket.isArchived()) {
             throw new ConflictException("Bucket is archived");
         }

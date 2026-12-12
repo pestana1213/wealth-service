@@ -1,6 +1,5 @@
 package com.finance.wealth_service.exception;
 
-import com.finance.wealth_service.observability.WealthMetrics;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +9,6 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -34,12 +32,6 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
-    private final WealthMetrics metrics;
-
-    public GlobalExceptionHandler(WealthMetrics metrics) {
-        this.metrics = metrics;
-    }
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers,
@@ -120,15 +112,5 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unhandled exception", ex);
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
-    }
-
-    /** Every stale edit is refused here, so it is counted here, once, whichever record it was. */
-    @ExceptionHandler(StaleVersionException.class)
-    public ResponseEntity<Object> handleStaleVersion(StaleVersionException ex) {
-        metrics.recordStaleEdit(ex.record());
-        log.debug("Refused a stale edit: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(ex.current());
     }
 }

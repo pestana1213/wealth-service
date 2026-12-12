@@ -24,8 +24,6 @@ public class UpdateGoalRequest {
     private LocalDate goalObjective;
     private boolean goalObjectiveSent;
 
-    private Long version;
-
     public void setGoalAmount(BigDecimal goalAmount) {
         this.goalAmount = goalAmount;
     }
@@ -33,10 +31,6 @@ public class UpdateGoalRequest {
     public void setGoalObjective(LocalDate goalObjective) {
         this.goalObjective = goalObjective;
         this.goalObjectiveSent = true;
-    }
-
-    public void setVersion(Long version) {
-        this.version = version;
     }
 
     /** The new target amount, or null to keep the current one. */
@@ -52,10 +46,5 @@ public class UpdateGoalRequest {
     /** The new date; null with {@link #goalObjectiveSent()} means remove it. */
     public LocalDate goalObjective() {
         return goalObjective;
-    }
-
-    /** The version of the goal this edit is based on, or null to apply it whatever the version. */
-    public Long version() {
-        return version;
     }
 }
