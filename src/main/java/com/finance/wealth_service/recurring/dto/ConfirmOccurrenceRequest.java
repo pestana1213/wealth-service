@@ -7,10 +7,16 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Both fields are optional. Without {@code transactionAmount} the recurring's amount is
- * used; without {@code occurredAt} the transaction is dated on the occurrence day.
- * The body itself may be omitted.
+ * Every field is optional, and the body itself may be omitted. Without
+ * {@code transactionAmount} the recurring's amount is used; without {@code occurredAt}
+ * the transaction is dated on the occurrence day. {@code occurrenceOn} names the
+ * occurrence, so a confirm sent again lands once; without it the oldest due
+ * occurrence is confirmed.
  */
 public record ConfirmOccurrenceRequest(
         @Positive @Digits(integer = 17, fraction = 2) BigDecimal transactionAmount,
-        @PastOrPresent LocalDate occurredAt) {}
+        @PastOrPresent LocalDate occurredAt,
+        @PastOrPresent LocalDate occurrenceOn) {
+
+    public static final ConfirmOccurrenceRequest EMPTY = new ConfirmOccurrenceRequest(null, null, null);
+}

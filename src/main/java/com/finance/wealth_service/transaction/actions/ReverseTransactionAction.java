@@ -7,6 +7,7 @@ import com.finance.wealth_service.bucket.port.BucketPort;
 import com.finance.wealth_service.common.DeviceId;
 import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.common.Movement;
+import com.finance.wealth_service.transaction.dto.ReverseTransactionRequest;
 import com.finance.wealth_service.transaction.entity.Transaction;
 import com.finance.wealth_service.transaction.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
@@ -35,7 +36,9 @@ public class ReverseTransactionAction {
         this.buckets = buckets;
     }
 
-    public Transaction execute(AuthenticatedUser user, DeviceId device, UUID transactionId) {
+    public Transaction execute(AuthenticatedUser user, DeviceId device, UUID transactionId,
+                               ReverseTransactionRequest request) {
+        LocalDate occurredAt = request == null || request.occurredAt() == null ? LocalDate.now() : request.occurredAt();
         Transaction original = transactions.findOwnedBy(transactionId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Transaction not found"));
         if (original.getReversalOf() != null) {
@@ -47,7 +50,7 @@ public class ReverseTransactionAction {
         }
         requireBucketUnchanged(user, original.getSourceBucketId(), original.getProviderAccountId());
         requireBucketUnchanged(user, original.getDestinationBucketId(), original.getDestinationAccountId());
-        return createTransaction.execute(mirrorOf(user, device, original));
+        return createTransaction.execute(mirrorOf(user, device, original, occurredAt));
     }
 
     /**
@@ -71,13 +74,14 @@ public class ReverseTransactionAction {
         }
     }
 
-    private static Movement mirrorOf(AuthenticatedUser user, DeviceId device, Transaction original) {
+    private static Movement mirrorOf(AuthenticatedUser user, DeviceId device, Transaction original,
+                                     LocalDate occurredAt) {
         return new Movement(null, user,
                 leg(original.getDestinationAccountId(), original.getDestinationBucketId()),
                 leg(original.getProviderAccountId(), original.getSourceBucketId()),
                 original.getTransactionAmount(),
                 original.getCategory(),
-                LocalDate.now(),
+                occurredAt,
                 "Reversal of " + original.getId(),
                 original.getId(),
                 null,
