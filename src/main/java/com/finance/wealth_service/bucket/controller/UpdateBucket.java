@@ -29,7 +29,8 @@ public class UpdateBucket {
     @Operation(summary = "Update a bucket",
             description = "Updates the bucket name, its account and/or corrects its allocated amount. Omitted fields are left unchanged. "
                     + "Correcting the amount records no transaction and leaves account balances untouched. "
-                    + "Changing the account is only allowed while the bucket is empty (409 otherwise).")
+                    + "Changing the account is only allowed while the bucket is empty (409 otherwise)."
+                    + " With version, the edit applies only to that version of the record; otherwise 409 with the record as it is now.")
     public CreateBucketResponse updateBucket(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID bucketId,
                                              @Valid @RequestBody UpdateBucketRequest request) {
         return CreateBucketResponse.from(action.execute(user, bucketId, request));

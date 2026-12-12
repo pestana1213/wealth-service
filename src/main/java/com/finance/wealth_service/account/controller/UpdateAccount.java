@@ -26,7 +26,8 @@ public class UpdateAccount {
 
     @PatchMapping("/accounts/{accountId}")
     @Operation(summary = "Update an account",
-            description = "Updates the account name and/or type. Omitted fields are left unchanged. Balance changes go through transactions.")
+            description = "Updates the account name and/or type. Omitted fields are left unchanged. Balance changes go through transactions."
+                    + " With version, the edit applies only to that version of the record; otherwise 409 with the record as it is now.")
     public CreateAccountResponse updateAccount(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID accountId,
                                                @Valid @RequestBody UpdateAccountRequest request) {
         return CreateAccountResponse.from(action.execute(user, accountId, request));

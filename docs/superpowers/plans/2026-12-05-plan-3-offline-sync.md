@@ -51,12 +51,12 @@ must pass against both the server and `LocalStore`.
 | Item | State |
 |---|---|
 | S1 | **done**: wealth-service#7, merged 2026-12-10 |
-| S2 | **done** on `feat/s2-explicit-dates`, not merged yet |
-| S3 | to do (owner) |
+| S2 | **done**: wealth-service#8, merged 2026-12-12 |
+| S3 | **done** on `feat/s3-versions`, not merged yet |
 | S4 | **done**: wealth-service#5, merged 2026-12-05 |
 | S5 | to do (owner), after S2 |
 | F1 | **done**: wealth-frontend#11, merged 2026-12-06 |
-| F2 | waits for S3 |
+| F2 | can start once S3 is merged |
 
 Each item is done when its file in `wealth-frontend/test/contract/`
 (`s1-client-ids.ts` … `s5-auto-job.ts`) passes:
@@ -104,7 +104,7 @@ it). Paths below are under `src/main/java/com/finance/wealth_service/`.
 - [ ] Note: a repeated valuation for the same date answers 409 today (one per
       date); with the same id and content it must answer 200.
 
-## S2: explicit dates for replayed actions: done (`feat/s2-explicit-dates`)
+## S2: explicit dates for replayed actions: done (wealth-service#8)
 
 - [x] Depends on: nothing.
 - [x] Contract, replacing each `LocalDate.now()`; missing field = today:
@@ -129,20 +129,26 @@ it). Paths below are under `src/main/java/com/finance/wealth_service/`.
       another amount; the app compares and shows the difference.
 - [x] Tests: `ExplicitDatesTests` (19); contract S2 12/12.
 
-## S3: optimistic updates
+## S3: optimistic updates: done (`feat/s3-versions`)
 
-- [ ] Depends on: nothing.
-- [ ] Contract: PATCH `/accounts/{id}`, `/buckets/{id}`, `/goals/{id}`,
+- [x] Depends on: nothing.
+- [x] Contract: PATCH `/accounts/{id}`, `/buckets/{id}`, `/goals/{id}`,
       `/v1/recurring/{id}` take an optional `"version"`. Mismatch: **409** whose
       body is the current record itself (`id`, fields, `version` at the top
       level, not a problem+json). No version: as today.
-- [ ] Every response returning these records carries `version`:
+- [x] Every response returning these records carries `version`:
       `CreateAccountResponse`, `CreateBucketResponse`, `CreateGoalResponse`,
       `RecurringResponse`, and the dashboard's `AccountView`, `BucketView`,
       `GoalView`. (`getVersion()` exists on the four entities since S4.)
-- [ ] `Update*Request`: add `Long version`. Update actions: on mismatch throw
+- [x] `Update*Request`: add `Long version`. Update actions: on mismatch throw
       a new exception carrying the current record; `exception/GlobalExceptionHandler.java`
-      maps it to 409 with that record as the body.
+      maps it to 409 with that record as the body (`StaleVersionException.check`).
+- [x] Metrics: `wealth_stale_edits_total{record}`, counted in the handler;
+      a stale recurring update is `wealth_recurring_total{result="stale"}`, not
+      `invalid`. Dashboard: golias-homelab.
+- [x] Not covered: two edits racing with the same version. The second fails on
+      `@Version` at flush and answers today's 409 problem+json, not the record.
+- [x] Tests: `VersionedEditsTests` (23); contract S3 13/13.
 
 ## S4: snapshot and device id: done (wealth-service#5)
 

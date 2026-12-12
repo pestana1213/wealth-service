@@ -11,4 +11,4 @@ public record AccountView(UUID id, String name, BigDecimal currentAmount,
                           BigDecimal allocatedAmount,
                           BigDecimal availableAmount,
                           BigDecimal marketValue, BigDecimal investedMoney,
-                          List<BucketView> buckets) {}
+                          List<BucketView> buckets, Long version) {}

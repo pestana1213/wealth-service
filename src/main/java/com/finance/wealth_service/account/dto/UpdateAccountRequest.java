@@ -7,4 +7,5 @@ import jakarta.validation.constraints.Size;
 /** Omitted fields are left unchanged. The account is named by the path. */
 public record UpdateAccountRequest(
         @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank") @Size(max = 255) String name,
-        AccountType type) {}
+        AccountType type,
+        Long version) {}

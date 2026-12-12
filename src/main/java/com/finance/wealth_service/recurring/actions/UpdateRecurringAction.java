@@ -5,8 +5,10 @@ import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.exception.ConflictException;
 import com.finance.wealth_service.exception.InvalidRequestException;
 import com.finance.wealth_service.exception.NotFoundException;
+import com.finance.wealth_service.exception.StaleVersionException;
 import com.finance.wealth_service.exception.WealthException;
 import com.finance.wealth_service.observability.WealthMetrics;
+import com.finance.wealth_service.recurring.dto.RecurringResponse;
 import com.finance.wealth_service.recurring.dto.UpdateRecurringRequest;
 import com.finance.wealth_service.recurring.entity.Recurring;
 import com.finance.wealth_service.recurring.entity.RecurringFrequency;
@@ -53,6 +55,10 @@ public class UpdateRecurringAction {
             log.warn("Recurring {} changed while it was being updated", recurringId);
             throw new ConflictException("This recurring changed while it was being updated; refresh to see its current state",
                     exception);
+        } catch (StaleVersionException exception) {
+            metrics.recordRecurring(OPERATION, "stale");
+            log.info("Refused a stale update of recurring {}: {}", recurringId, exception.getMessage());
+            throw exception;
         } catch (NotFoundException exception) {
             metrics.recordRecurring(OPERATION, "not_found");
             log.debug("Recurring {} not found for update", recurringId);
@@ -68,6 +74,8 @@ public class UpdateRecurringAction {
         Recurring recurring = recurringRepository
                 .findRecurringByIdForUser(user.subject(), user.issuer(), recurringId)
                 .orElseThrow(() -> new NotFoundException("Recurring not found"));
+        StaleVersionException.check("Recurring", request.version(), recurring.getVersion(),
+                () -> RecurringResponse.from(recurring));
 
         updateLegs(user, recurring, request);
         if (request.name() != null)
