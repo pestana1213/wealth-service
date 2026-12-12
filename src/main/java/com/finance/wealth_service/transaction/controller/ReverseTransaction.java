@@ -30,9 +30,8 @@ public class ReverseTransaction {
 
     @PostMapping("/transactions/{transactionId}/reversal")
     @Operation(summary = "Reverse a transaction",
-            description = "Records a compensating transaction that undoes the balance effect of the original and links "
-                    + "back to it. The original is kept. Dated occurredAt when given, today otherwise. "
-                    + "Reversing twice, or reversing a reversal, returns 409.")
+            description = "Records a linked transaction that undoes the original's balances, dated occurredAt or "
+                    + "today; reversing twice or reversing a reversal returns 409.")
     @ResponseStatus(HttpStatus.CREATED)
     public CreateTransactionResponse reverse(@AuthenticationPrincipal AuthenticatedUser user, DeviceId device,
                                              @PathVariable UUID transactionId,

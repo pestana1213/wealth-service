@@ -17,24 +17,22 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Asks the OpenID Connect provider's userinfo endpoint who the caller is. Only registration uses it,
- * so the request path of every other endpoint never leaves the service. The
- * profile comes straight from the identity provider, so a caller cannot claim
- * a name or email that is not theirs.
+ * Reads the caller's profile from the OpenID Connect userinfo endpoint. Only registration calls it,
+ * and the name and email come from the provider, so a caller cannot claim someone else's.
  */
 @Component
 public class UserInfoClient {
     private static final ParameterizedTypeReference<Map<String, Object>> JSON = new ParameterizedTypeReference<>() {};
 
-    // Registration waits on this call, so a stalled identity provider must fail it
-    // with a 502 instead of holding a request thread indefinitely.
+    // Registration waits on this call, so a stalled identity provider fails it with a 502
+    // instead of holding a request thread.
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
 
     private final RestClient http;
     private final String issuer;
-    // Looked up from the discovery document on first use, so the service starts
-    // even when the provider is briefly unreachable. A failed lookup is retried.
+    // Read from the discovery document on first use, so the service starts while the
+    // provider is unreachable. A failed lookup is retried on the next call.
     private volatile String userInfoEndpoint;
 
     @Autowired
@@ -68,7 +66,7 @@ public class UserInfoClient {
         if (name == null) {
             throw new IdentityProviderException("Identity provider returned no name");
         }
-        // An unverified address could squat on someone else's email, which is unique here.
+        // Email is unique here, and an unverified address could belong to someone else.
         String email = Boolean.TRUE.equals(claims.get("email_verified")) ? firstText(claims, "email") : null;
         return new UserProfile(name.strip(), email == null ? null : email.strip().toLowerCase(java.util.Locale.ROOT));
     }

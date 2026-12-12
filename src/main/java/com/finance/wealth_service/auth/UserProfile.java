@@ -1,4 +1,4 @@
 package com.finance.wealth_service.auth;
 
-/** What the identity provider says about the caller. {@code email} is null unless it is verified. */
+/** The caller's profile from the identity provider. {@code email} is null unless the provider verified it. */
 public record UserProfile(String name, String email) {}

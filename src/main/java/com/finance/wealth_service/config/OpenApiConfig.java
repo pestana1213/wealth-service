@@ -29,7 +29,7 @@ public class OpenApiConfig {
                 .contact(new Contact().name("Wealth Service")));
     }
 
-    /** A {@link DeviceId} parameter is read from a header, so it is documented as one. */
+    /** Springdoc ignores {@link DeviceId} parameters, so this documents the header they read. */
     @Bean
     OperationCustomizer deviceIdHeader() {
         return (operation, handlerMethod) -> {
@@ -38,8 +38,8 @@ public class OpenApiConfig {
                 operation.addParametersItem(new HeaderParameter()
                         .name(DeviceId.HEADER)
                         .required(false)
-                        .description("The device sending the request, kept on the movement it records. "
-                                + "A value that is not a UUID is ignored.")
+                        .description("The device sending the request, stored on the movement it records "
+                                + "and ignored when it is not a UUID.")
                         .schema(new UUIDSchema()));
             }
             return operation;

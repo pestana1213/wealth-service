@@ -8,6 +8,7 @@ import com.finance.wealth_service.bucket.dto.UpdateBucketRequest;
 import com.finance.wealth_service.bucket.entity.Bucket;
 import com.finance.wealth_service.bucket.repository.BucketRepository;
 import com.finance.wealth_service.exception.StaleVersionException;
+import com.finance.wealth_service.observability.StaleRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.finance.wealth_service.exception.ConflictException;
@@ -30,7 +31,7 @@ public class UpdateBucketAction {
     public Bucket execute(AuthenticatedUser user, UUID bucketId, UpdateBucketRequest request) {
         Bucket bucket = buckets.findOwnedBy(bucketId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Bucket not found"));
-        StaleVersionException.check("Bucket", request.version(), bucket.getVersion(),
+        StaleVersionException.check(StaleRecord.BUCKET, request.version(), bucket.getVersion(),
                 () -> CreateBucketResponse.from(bucket));
         if (bucket.isArchived()) {
             throw new ConflictException("Bucket is archived");
@@ -48,10 +49,8 @@ public class UpdateBucketAction {
     }
 
     /**
-     * The bucket's money is a share of its account's balance, so re-pointing a
-     * non-empty bucket would move that claim without moving the money: the old
-     * account would be under-allocated and the new one over-allocated. Move the
-     * allocation out first, as with archiving.
+     * The bucket's amount is a share of its account's balance. Moving a non-empty bucket
+     * would under-allocate the old account and over-allocate the new one.
      */
     private void moveToAccount(AuthenticatedUser user, Bucket bucket, UUID accountId) {
         if (!accounts.isOwnedBy(accountId, user.subject(), user.issuer())) {

@@ -7,6 +7,7 @@ import com.finance.wealth_service.bucket.port.BucketPort;
 import com.finance.wealth_service.common.Created;
 import com.finance.wealth_service.common.DeviceId;
 import com.finance.wealth_service.common.RepeatedCreate;
+import com.finance.wealth_service.observability.TransactionOutcome;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.transaction.dto.CreateTransactionRequest;
 import com.finance.wealth_service.common.Leg;
@@ -26,9 +27,8 @@ import java.util.function.Supplier;
 import java.util.Optional;
 
 /**
- * Guards the request, hands the movement to the {@link Ledger} and turns what
- * comes back into an HTTP outcome. The database transaction lives in the ledger,
- * so the translation below runs after it has already rolled back.
+ * The database transaction lives in the {@link Ledger}, so the exception
+ * translation here runs after it has rolled back.
  */
 @Service
 public class CreateTransactionAction {
@@ -92,18 +92,18 @@ public class CreateTransactionAction {
         long started = System.nanoTime();
         try {
             Transaction created = attempt.get();
-            metrics.recordTransaction("created", System.nanoTime() - started);
+            metrics.recordTransaction(TransactionOutcome.CREATED, System.nanoTime() - started);
             return created;
         } catch (PessimisticLockingFailureException exception) {
-            metrics.recordTransaction("conflict", System.nanoTime() - started);
+            metrics.recordTransaction(TransactionOutcome.CONFLICT, System.nanoTime() - started);
             throw new ConflictException(
                     "Account or bucket is busy; retry the transaction", exception);
         } catch (OptimisticLockingFailureException exception) {
-            metrics.recordTransaction("conflict", System.nanoTime() - started);
+            metrics.recordTransaction(TransactionOutcome.CONFLICT, System.nanoTime() - started);
             throw new ConflictException(
                     "Balance changed concurrently; retry the transaction", exception);
         } catch (WealthException exception) {
-            metrics.recordTransaction("invalid", System.nanoTime() - started);
+            metrics.recordTransaction(TransactionOutcome.INVALID, System.nanoTime() - started);
             throw exception;
         }
     }

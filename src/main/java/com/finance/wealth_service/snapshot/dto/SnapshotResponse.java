@@ -21,9 +21,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Everything one user owns, in one answer: the app rebuilds its copy from it.
- * Archived buckets are included. Amounts are text ("1100.00") so no cent is
- * lost.
+ * Everything one user owns, archived buckets included. The app rebuilds its copy from it.
+ * Amounts are JSON strings so no cent is lost.
  */
 public record SnapshotResponse(
     List<AccountItem> accounts,

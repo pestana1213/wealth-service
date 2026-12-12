@@ -25,7 +25,7 @@ public class CreateValuation {
 
     @PostMapping("/accounts/{accountId}/valuations")
     @Operation(summary = "Record a valuation",
-            description = "Records the market value of an investment account on a date. One valuation per account per date. Does not change the account balance. A repeat with the same id and content answers 200 with the record made the first time.")
+            description = "Records an investment account's market value for a date, one per date, without changing its balance; a repeat with the same id and content answers 200.")
     public ResponseEntity<ValuationResponse> create(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID accountId,
                                     @Valid @RequestBody CreateValuationRequest request) {
         return action.execute(user, accountId, request).respond(ValuationResponse::from);

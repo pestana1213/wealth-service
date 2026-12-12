@@ -12,9 +12,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.util.List;
 
 /**
- * Gives a controller parameter of type {@link DeviceId} the device named in the
- * request's {@value DeviceId#HEADER} header, or null when there is none or it is
- * not a UUID. Unlike {@code @RequestHeader UUID}, a bad value never answers 400.
+ * Resolves a {@link DeviceId} parameter from the {@value DeviceId#HEADER} header, null when absent
+ * or not a UUID. Unlike {@code @RequestHeader UUID}, a bad value never answers 400.
  */
 @Configuration
 class DeviceIdResolver implements WebMvcConfigurer, HandlerMethodArgumentResolver {

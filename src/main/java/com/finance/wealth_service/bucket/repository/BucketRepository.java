@@ -10,10 +10,9 @@ import java.util.List;
 
 public interface BucketRepository extends JpaRepository<Bucket, UUID> {
 
-    /** Active buckets only: an archived bucket stays out of the dashboard and the listings. */
     List<Bucket> findByUserIdAndArchivedFalseOrderByName(UUID userId);
 
-    /** Locks the bucket if it belongs to the caller and is active; fails at once if another movement holds it. */
+    /** Fails at once instead of waiting when another movement holds the lock. */
     @Query(value = """
             SELECT b.* FROM buckets b
             JOIN users u ON u.id = b.user_id
@@ -24,7 +23,7 @@ public interface BucketRepository extends JpaRepository<Bucket, UUID> {
                                           @Param("subject") String subject,
                                           @Param("issuer") String issuer);
 
-    /** The bucket, if it belongs to the caller; archived ones included. */
+    /** Includes archived buckets. */
     @Query(value = """
             SELECT b.* FROM buckets b
             JOIN users u ON u.id = b.user_id

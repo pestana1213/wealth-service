@@ -26,7 +26,7 @@ public class GetValuations {
     }
 
     @GetMapping("/accounts/{accountId}/valuations")
-    @Operation(summary = "List valuations", description = "Newest valuation date first. Optional from/to (yyyy-MM-dd, inclusive) narrow the range.")
+    @Operation(summary = "List valuations", description = "Newest first, narrowed by the optional inclusive from and to dates in yyyy-MM-dd.")
     public List<ValuationResponse> list(@AuthenticationPrincipal AuthenticatedUser user,
                                         @PathVariable UUID accountId,
                                         @RequestParam(required = false) @DateTimeFormat(iso = DATE) LocalDate from,

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 
 @RestController
-@Tag(name = "Transactions", description = "See all transactions")
+@Tag(name = "Transactions", description = "Income, expenses and transfers")
 public class GetTransactions {
 
     private final ListTransactions listTransactions;
@@ -28,7 +28,7 @@ public class GetTransactions {
     @Timed
     @GetMapping(value = "/transactions", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "List all transactions",
-            description = "Newest first, by movement date and then by insertion order.")
+            description = "Newest first, by movement date then insertion order.")
     @ResponseStatus(HttpStatus.OK)
     public PageResponse<TransactionDTO> listTransactions(@AuthenticationPrincipal AuthenticatedUser user,
                                                          @RequestParam(defaultValue = "0") @PositiveOrZero int page) {

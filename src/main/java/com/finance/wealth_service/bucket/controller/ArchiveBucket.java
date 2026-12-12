@@ -25,8 +25,8 @@ public class ArchiveBucket {
 
     @DeleteMapping("/buckets/{bucketId}")
     @Operation(summary = "Archive a bucket",
-            description = "Hides the bucket from the dashboard and refuses it in new transactions, keeping the row so the "
-                    + "history still names it. The bucket must hold no money: a non-zero balance returns 409.")
+            description = "Hides an empty bucket from the dashboard and new transactions; "
+                    + "a bucket that still holds money returns 409.")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void archiveBucket(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID bucketId) {
         action.execute(user, bucketId);

@@ -18,10 +18,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Undoes a transaction by recording its mirror image rather than deleting it, so
- * the history shows both the mistake and the correction. The compensating
- * movement goes through {@link CreateTransactionAction}, which keeps the locking,
- * the ownership checks and the balance arithmetic in one place.
+ * Undoes a transaction by recording its mirror image, so the history keeps both
+ * rows. The mirror goes through {@link CreateTransactionAction} like any movement.
  */
 @Service
 public class ReverseTransactionAction {
@@ -54,10 +52,8 @@ public class ReverseTransactionAction {
     }
 
     /**
-     * The mirror must touch the same account and bucket as the original. A bucket
-     * archived or moved to another account since then makes that impossible for
-     * good, so it is refused here with a reason, rather than by the ledger's
-     * concurrency check, which would tell the caller to retry.
+     * A bucket archived or moved to another account since the original can never take
+     * the mirror. Refused here with that reason, since the ledger's check says retry.
      */
     private void requireBucketUnchanged(AuthenticatedUser user, UUID bucketId, UUID accountId) {
         if (bucketId == null) {

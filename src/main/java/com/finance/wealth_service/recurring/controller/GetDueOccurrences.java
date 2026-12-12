@@ -23,7 +23,7 @@ public class GetDueOccurrences {
 
     @GetMapping("/v1/recurring/due")
     @Operation(summary = "List occurrences waiting for confirmation",
-            description = "Every CONFIRM occurrence due up to today that was neither confirmed nor skipped, oldest first.")
+            description = "Lists CONFIRM occurrences due by today and AUTO occurrences the job could not record, oldest first.")
     public List<DueOccurrenceResponse> list(@AuthenticationPrincipal AuthenticatedUser user) {
         return action.execute(user);
     }

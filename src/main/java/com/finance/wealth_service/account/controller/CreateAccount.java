@@ -23,7 +23,7 @@ public class CreateAccount {
     }
 
     @PostMapping("/accounts")
-    @Operation(summary = "Create an account", description = "Creates an account with an optional initial balance. A repeat with the same id and content answers 200 with the record made the first time.")
+    @Operation(summary = "Create an account", description = "Creates an account, and a repeat with the same id and content returns 200 with the original record.")
     public ResponseEntity<CreateAccountResponse> create(@AuthenticationPrincipal AuthenticatedUser user,
                                         @Valid @RequestBody CreateAccountRequest request) {
         return action.execute(user, request).respond(CreateAccountResponse::from);

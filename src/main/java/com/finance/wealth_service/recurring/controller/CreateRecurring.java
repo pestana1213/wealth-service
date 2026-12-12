@@ -24,7 +24,8 @@ public class CreateRecurring {
     }
 
     @PostMapping("/v1/recurring")
-    @Operation(summary = "Create a recurring", description = "Creates a movement that repeats on a schedule. A repeat with the same id and content answers 200 with the record made the first time.")
+    @Operation(summary = "Create a recurring",
+            description = "A request sent again with the same id and content answers 200 with the record made the first time.")
     public ResponseEntity<RecurringResponse> createRecurring(@AuthenticationPrincipal AuthenticatedUser user,
                                              @Valid @RequestBody CreateRecurringRequest request) {
         return createRecurringAction.execute(user, request).respond(RecurringResponse::from);

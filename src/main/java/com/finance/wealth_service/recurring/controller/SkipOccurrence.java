@@ -27,9 +27,8 @@ public class SkipOccurrence {
 
     @PostMapping("/v1/recurring/{recurringId}/skip")
     @Operation(summary = "Skip the next occurrence",
-            description = "Marks the recurring's next due occurrence as skipped, recording no transaction, and moves the "
-                    + "schedule on: 204. With occurrenceOn, skips that occurrence, which must be the next due one; one "
-                    + "already skipped answers 200, one already confirmed answers 409.")
+            description = "Skips the next due occurrence, or the one in occurrenceOn, without recording a transaction. "
+                    + "A new skip answers 204, a repeat answers 200, and an occurrence already confirmed answers 409.")
     public ResponseEntity<Void> skip(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID recurringId,
                                      @Valid @RequestBody(required = false) SkipOccurrenceRequest request) {
         boolean isNew = action.execute(user, recurringId, request).isNew();

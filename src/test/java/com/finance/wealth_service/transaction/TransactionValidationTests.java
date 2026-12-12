@@ -30,10 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The request contract of {@code POST /transactions}: a malformed payload must be
- * rejected by request validation, before any balance is touched, and must name the
- * offending field. Each case is its own test so that a rejection reaching the
- * service layer cannot contaminate the next assertion's transaction.
+ * Validation rejects a malformed payload before any balance changes and names the field.
+ * One case per test, so a rejection that reaches the service cannot affect the next case.
  */
 @SpringBootTest
 @Transactional
@@ -57,7 +55,6 @@ class TransactionValidationTests {
         buckets.saveAndFlush(new Bucket(userId, accountId, "House", new BigDecimal("20.00")));
     }
 
-    /** A valid INCOME payload with the amount, date and description fields supplied by the caller. */
     private String income(String fields) {
         return "{\"toAccountId\":\"" + accountId + "\","
                 + "\"category\":\"OTHER\"," + fields + "}";

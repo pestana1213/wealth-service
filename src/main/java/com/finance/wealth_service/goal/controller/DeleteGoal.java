@@ -24,7 +24,7 @@ public class DeleteGoal {
     }
 
     @DeleteMapping("/goals/{goalId}")
-    @Operation(summary = "Delete a goal", description = "Removes the goal. The bucket and its allocation are untouched.")
+    @Operation(summary = "Delete a goal", description = "Removes the goal and leaves its bucket as it is.")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteGoal(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID goalId) {
         action.execute(user, goalId);

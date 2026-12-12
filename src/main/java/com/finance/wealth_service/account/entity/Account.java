@@ -54,7 +54,6 @@ public class Account {
         this(null, userId, name, currentAmount, type);
     }
 
-    /** {@code id} is the one the client chose, or null to make a new one. */
     public Account(UUID id, UUID userId, String name, BigDecimal currentAmount, AccountType type) {
         this.id = id == null ? UUID.randomUUID() : id;
         this.userId = userId;

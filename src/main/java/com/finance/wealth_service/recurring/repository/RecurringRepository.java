@@ -34,7 +34,8 @@ public interface RecurringRepository extends JpaRepository<Recurring, UUID> {
         SELECT r.* FROM recurring r
         JOIN users u ON u.id = r.user_id
         WHERE u.subject = :sub AND u.issuer = :issuer
-        AND r.mode = 'CONFIRM' AND r.next_on <= :today""",
+        AND r.next_on <= :today
+        AND (r.mode = 'CONFIRM' OR (r.mode = 'AUTO' AND r.pending_reason IS NOT NULL))""",
         nativeQuery = true)
     List<Recurring> findDueForUser(@Param("sub") String sub,
                                    @Param("issuer") String issuer,

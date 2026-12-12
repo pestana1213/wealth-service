@@ -24,11 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
-/**
- * The guard, the resolution of buckets to their accounts and the outcome metrics
- * around the ledger. The ledger itself is mocked here: what it does to balances
- * is covered by the integration tests that run against the database.
- */
+/** The ledger is mocked; the integration tests cover what it does to balances. */
 class CreateTransactionActionTests {
     private final Ledger ledger = mock(Ledger.class);
     private final BucketPort bucketPort = mock(BucketPort.class);

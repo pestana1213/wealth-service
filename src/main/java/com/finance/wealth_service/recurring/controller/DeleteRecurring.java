@@ -25,7 +25,7 @@ public class DeleteRecurring {
 
     @DeleteMapping("/v1/recurring/{recurringId}")
     @Operation(summary = "Delete a recurring",
-            description = "Removes the recurring and its skipped occurrences. Transactions it already recorded are kept.")
+            description = "Removes the recurring and its skips, and keeps the transactions it recorded.")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID recurringId) {
         action.execute(user, recurringId);

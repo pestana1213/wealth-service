@@ -37,11 +37,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * GET /v1/snapshot is everything one user owns, in one answer: the app
- * rebuilds its copy from it, so nothing the other endpoints show may be
- * missing, and nothing of anyone else may be in it.
- */
 @SpringBootTest
 @Transactional
 class SnapshotTests {
@@ -85,7 +80,7 @@ class SnapshotTests {
                         + "\"category\":\"OTHER\",\"occurredAt\":\"" + today + "\"}");
     }
 
-    /** A weekly CONFIRM recurring whose first occurrence was a week ago; the oldest due one is then skipped. */
+    /** A weekly CONFIRM recurring that started a week ago, with that first occurrence skipped. */
     private UUID weeklyWithASkip(User user, UUID account) throws Exception {
         LocalDate weekAgo = today.minusDays(7);
         UUID recurring = create(user, "/v1/recurring",

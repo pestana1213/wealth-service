@@ -48,7 +48,6 @@ public class Bucket {
         this(null, userId, accountId, name, currentAmount);
     }
 
-    /** {@code id} is the one the client chose, or null to make a new one. */
     public Bucket(UUID id, UUID userId, UUID accountId, String name, BigDecimal currentAmount) {
         this.id = id == null ? UUID.randomUUID() : id;
         this.userId = userId;

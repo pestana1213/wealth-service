@@ -26,9 +26,9 @@ public class ConfirmOccurrence {
 
     @PostMapping("/v1/recurring/{recurringId}/confirm")
     @Operation(summary = "Confirm the next occurrence",
-            description = "Records the recurring's next due occurrence as a transaction and moves the schedule on. "
-                    + "With occurrenceOn, records that occurrence, which must be the next due one; one already "
-                    + "confirmed answers 200 with the transaction recorded then, one skipped answers 409.")
+            description = "Records the next due occurrence, or the one in occurrenceOn, as a transaction. "
+                    + "A repeat with the same occurrenceOn answers 200 with the earlier transaction, and a skipped "
+                    + "occurrence answers 409.")
     public ResponseEntity<CreateTransactionResponse> confirm(@AuthenticationPrincipal AuthenticatedUser user, DeviceId device,
                                              @PathVariable UUID recurringId,
                                              @Valid @RequestBody(required = false) ConfirmOccurrenceRequest request) {

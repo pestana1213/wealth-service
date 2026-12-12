@@ -10,14 +10,12 @@ import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 
-/** Users with a token identity, and the request processor that signs in as one of them. */
 public final class TestUsers {
     public static final String ISSUER = "https://issuer.test";
 
     private TestUsers() {
     }
 
-    /** A user with a fresh subject and email, ready to save. */
     public static User newUser(String name) {
         return new User(ISSUER, UUID.randomUUID().toString(), name, UUID.randomUUID() + "@example.com");
     }
@@ -30,7 +28,7 @@ public final class TestUsers {
         return signedInAs(identityOf(user));
     }
 
-    /** Signs in with a subject of your choosing, provisioned or not. */
+    /** Works for an identity with no saved user too. */
     public static RequestPostProcessor signedInAs(AuthenticatedUser identity) {
         Jwt jwt = Jwt.withTokenValue("token-" + identity.subject()).header("alg", "none")
                 .issuer(identity.issuer()).subject(identity.subject()).build();

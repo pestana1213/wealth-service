@@ -35,8 +35,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Every endpoint that takes an id must treat another user's resource as if it did
- * not exist: 404, nothing changed. The intruder is signed in for every request.
+ * Every endpoint that takes an id answers 404 for another user's resource and changes nothing.
+ * The intruder is signed in for every request.
  */
 @SpringBootTest
 @Transactional

@@ -23,24 +23,18 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
- * The only place that moves money. Everything here runs in one database
- * transaction: the balances it touches and the history row it writes commit
- * together or not at all.
+ * The only place that moves money. Balances and the history row commit in one
+ * database transaction.
  *
- * <p>An account may be overdrawn: a debit balance or a credit card is a real
- * account state, so an expense is allowed to take one below zero. A bucket may
- * not, because it is a share of money that exists in the accounts; a movement
- * that would take one below zero is refused with a 400.
- *
- * <p>Every balance change is written with an explicit {@code saveAndFlush}, so the
- * {@code UPDATE} is issued at the line that changes the balance instead of being
- * left to dirty checking at commit. Flushing is not committing: a later failure
- * still rolls the whole movement back.
+ * <p>An account may go below zero, as a credit card or a debit balance does. A
+ * bucket may not, because it is a share of money held in the accounts, so that
+ * movement gets a 400.
  *
  * <p>Rows are locked with {@code FOR UPDATE NOWAIT}, accounts before buckets and
- * each group in UUID order, so two concurrent movements cannot hold the locks the
- * other needs. A row already locked fails the movement immediately instead of
- * queueing behind it; the caller turns that into a 409.
+ * each group in UUID order, so two movements cannot deadlock. A row already
+ * locked fails the movement at once and the caller answers 409. Each balance is
+ * written with {@code saveAndFlush}, so its UPDATE runs at that line, and a later
+ * failure still rolls the whole movement back.
  */
 @Service
 public class Ledger {

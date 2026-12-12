@@ -13,7 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("v1/snapshot")
-@Tag(name = "snapshot", description = "Import or export snapshot")
+@Tag(name = "snapshot", description = "Export of everything the signed-in user owns.")
 public class Snapshot {
 
   private final GetSnapshot getSnapshot;

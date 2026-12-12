@@ -104,6 +104,29 @@ class RecurringScheduleTests {
     }
 
     @Test
+    void aHeldReasonBelongsToTheOccurrenceAtNextOn() {
+        Recurring recurring = recurring(RecurringFrequency.MONTHLY, 1, LocalDate.of(2026, 9, 1), null);
+        recurring.setMode(RecurringMode.AUTO);
+
+        recurring.holdPending("No money");
+        assertThat(recurring.getPendingReason()).isEqualTo("No money");
+        recurring.advance();
+        assertThat(recurring.getPendingReason()).isNull();
+
+        recurring.holdPending("No money");
+        recurring.reschedule(RecurringFrequency.MONTHLY, 15, LocalDate.of(2026, 9, 1), null, LocalDate.of(2026, 11, 20));
+        assertThat(recurring.getPendingReason()).isNull();
+
+        recurring.holdPending("No money");
+        recurring.setMode(RecurringMode.AUTO);
+        assertThat(recurring.getPendingReason()).isEqualTo("No money");
+        recurring.setMode(RecurringMode.CONFIRM);
+        assertThat(recurring.getPendingReason()).isNull();
+
+        assertThatThrownBy(() -> recurring.holdPending(" ")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void rejectsADayOutOfRangeForTheFrequency() {
         assertThatThrownBy(() -> recurring(RecurringFrequency.WEEKLY, 8, LocalDate.of(2026, 11, 9), null))
                 .isInstanceOf(IllegalArgumentException.class);

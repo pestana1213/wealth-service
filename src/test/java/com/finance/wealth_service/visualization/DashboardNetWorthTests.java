@@ -29,10 +29,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Net worth is what the money is worth now, not what was put in. An investment
- * account counts at its latest valuation; everything else counts at its balance.
- */
 @SpringBootTest
 @Transactional
 class DashboardNetWorthTests {
@@ -69,22 +65,17 @@ class DashboardNetWorthTests {
         record("1250.50", "1000.00", "2026-10-01");
         mvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
-                // Contributed money is unchanged: 100 + 1000.
+                // Bank 100 plus broker 1000 contributed.
                 .andExpect(jsonPath("$.totalAmount").value(1100.00))
-                // Market value: the bank at its balance, the broker at 1250.50.
+                // Bank 100 at its balance plus broker 1250.50 at its valuation.
                 .andExpect(jsonPath("$.marketAmount").value(1350.50))
                 .andExpect(jsonPath("$.marketGain").value(250.50));
     }
 
-    /**
-     * Money moved in after the last valuation has no market price yet, so it counts
-     * at cost on top of that valuation. Otherwise a transfer from a savings account
-     * into the broker would make net worth drop by the amount transferred.
-     */
     @Test
     void countsMoneyMovedInAfterTheLatestValuationAtCost() throws Exception {
         record("1250.50", "1000.00", "2026-10-01");
-        // 50 moved from the bank into the broker after the valuation.
+        // Moves 50 from the bank into the broker after the valuation.
         Account bank = accounts.findById(bankId).orElseThrow();
         bank.setCurrentAmount(new BigDecimal("50.00"));
         accounts.saveAndFlush(bank);
@@ -94,9 +85,8 @@ class DashboardNetWorthTests {
         mvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalAmount").value(1100.00))
-                // Bank 50 + broker valuation 1250.50 + the 50 not yet valued: the transfer changes nothing.
+                // Bank 50 plus valuation 1250.50 plus the 50 not yet valued.
                 .andExpect(jsonPath("$.marketAmount").value(1350.50))
-                // The gain is still only what the valuation showed.
                 .andExpect(jsonPath("$.marketGain").value(250.50));
     }
 
@@ -122,7 +112,7 @@ class DashboardNetWorthTests {
         record("1250.50", "1000.00", "2026-10-01");
         mvc.perform(get("/dashboard"))
                 .andExpect(status().isOk())
-                // Ordered by name: Bank, then Broker.
+                // Accounts come ordered by name, Bank before Broker.
                 .andExpect(jsonPath("$.accounts[0].id").value(bankId.toString()))
                 .andExpect(jsonPath("$.accounts[0].marketValue").value((Object) null))
                 .andExpect(jsonPath("$.accounts[1].id").value(brokerId.toString()))
@@ -138,7 +128,6 @@ class DashboardNetWorthTests {
                 .andExpect(jsonPath("$.accounts[0].buckets[0].id").value(houseId.toString()))
                 .andExpect(jsonPath("$.accounts[0].allocatedAmount").value(30.00))
                 .andExpect(jsonPath("$.accounts[0].availableAmount").value(70.00))
-                // An account without buckets still comes back, with an empty list.
                 .andExpect(jsonPath("$.accounts[1].buckets").isEmpty())
                 .andExpect(jsonPath("$.accounts[1].allocatedAmount").value(0))
                 .andExpect(jsonPath("$.accounts[1].availableAmount").value(1000.00))
@@ -146,7 +135,6 @@ class DashboardNetWorthTests {
                 .andExpect(jsonPath("$.availableAmount").value(1070.00));
     }
 
-    /** Buckets may claim more than the account holds; the dashboard shows it instead of hiding it. */
     @Test
     void showsAnAccountWhoseBucketsClaimMoreThanItHolds() throws Exception {
         buckets.saveAndFlush(new Bucket(userId, bankId, "House", new BigDecimal("150.00")));

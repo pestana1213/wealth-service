@@ -27,9 +27,9 @@ public class UpdateRecurring {
 
     @PatchMapping("/v1/recurring/{recurringId}")
     @Operation(summary = "Update a recurring",
-            description = "Omitted fields are left unchanged. Accounts, buckets and endsOn sent as null are removed. "
-                    + "Changing the schedule recomputes nextOn from today, or from asOf, dropping occurrences still pending before it."
-                    + " With version, the edit applies only to that version of the record; otherwise 409 with the record as it is now.")
+            description = "Changes only the fields sent, and null removes accounts, buckets and endsOn. "
+                    + "A schedule change recomputes nextOn from today or from asOf, never before the current nextOn, and a stale version answers 409 "
+                    + "with the current recurring.")
     public RecurringResponse update(@AuthenticationPrincipal AuthenticatedUser user,
                                     @PathVariable UUID recurringId,
                                     @Valid @RequestBody UpdateRecurringRequest request) {

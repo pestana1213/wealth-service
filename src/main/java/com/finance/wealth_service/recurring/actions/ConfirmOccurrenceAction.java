@@ -3,12 +3,12 @@ package com.finance.wealth_service.recurring.actions;
 import com.finance.wealth_service.auth.AuthenticatedUser;
 import com.finance.wealth_service.common.Created;
 import com.finance.wealth_service.common.DeviceId;
-import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.common.Movement;
-import com.finance.wealth_service.common.Occurrence;
 import com.finance.wealth_service.exception.ConflictException;
 import com.finance.wealth_service.exception.NotFoundException;
 import com.finance.wealth_service.exception.WealthException;
+import com.finance.wealth_service.observability.RecurringOperation;
+import com.finance.wealth_service.observability.RecurringResult;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.recurring.dto.ConfirmOccurrenceRequest;
 import com.finance.wealth_service.recurring.entity.Recurring;
@@ -33,7 +33,6 @@ import java.util.UUID;
 public class ConfirmOccurrenceAction {
 
     private static final Logger log = LoggerFactory.getLogger(ConfirmOccurrenceAction.class);
-    private static final String OPERATION = "confirm";
 
     private final RecurringRepository recurringRepository;
     private final RecurringSkipRepository skipRepository;
@@ -56,7 +55,7 @@ public class ConfirmOccurrenceAction {
         this.metrics = metrics;
     }
 
-    /** The transaction recorded, or, for an occurrence confirmed before, the one recorded then. */
+    /** For an occurrence confirmed before, returns the transaction recorded then. */
     public Created<Transaction> execute(AuthenticatedUser user, DeviceId device, UUID recurringId,
                                         ConfirmOccurrenceRequest request) {
         ConfirmOccurrenceRequest body = request == null ? ConfirmOccurrenceRequest.EMPTY : request;
@@ -64,26 +63,26 @@ public class ConfirmOccurrenceAction {
             Created<Transaction> confirmed = transactionTemplate.execute(_ -> confirm(user, device, recurringId, body));
             Transaction transaction = confirmed.value();
             if (confirmed.isNew()) {
-                metrics.recordRecurring(OPERATION, "confirmed");
+                metrics.recordRecurring(RecurringOperation.CONFIRM, RecurringResult.CONFIRMED);
                 log.info("Confirmed occurrence {} of recurring {} as transaction {}",
                         transaction.getOccurrenceOn(), recurringId, transaction.getId());
             } else {
-                metrics.recordRecurring(OPERATION, "repeated");
+                metrics.recordRecurring(RecurringOperation.CONFIRM, RecurringResult.REPEATED);
                 log.info("Occurrence {} of recurring {} was already confirmed as transaction {}",
                         transaction.getOccurrenceOn(), recurringId, transaction.getId());
             }
             return confirmed;
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException exception) {
-            metrics.recordRecurring(OPERATION, "conflict");
+            metrics.recordRecurring(RecurringOperation.CONFIRM, RecurringResult.CONFLICT);
             log.warn("Occurrence of recurring {} was handled concurrently: {}",
                     recurringId, exception.getMostSpecificCause().getMessage());
             throw new ConflictException("This occurrence was already handled; refresh to see its current state", exception);
         } catch (NotFoundException exception) {
-            metrics.recordRecurring(OPERATION, "not_found");
+            metrics.recordRecurring(RecurringOperation.CONFIRM, RecurringResult.NOT_FOUND);
             log.debug("Recurring {} not found for confirm", recurringId);
             throw exception;
         } catch (WealthException exception) {
-            metrics.recordRecurring(OPERATION, "rejected");
+            metrics.recordRecurring(RecurringOperation.CONFIRM, RecurringResult.REJECTED);
             log.info("Rejected confirm of recurring {}: {}", recurringId, exception.getMessage());
             throw exception;
         }
@@ -110,19 +109,11 @@ public class ConfirmOccurrenceAction {
         BigDecimal amount = request.transactionAmount() == null
                 ? recurring.getTransactionAmount() : request.transactionAmount();
         LocalDate occurredAt = request.occurredAt() == null ? occurrence : request.occurredAt();
-        Movement movement = new Movement(null, user,
-                leg(recurring.getProviderAccountId(), recurring.getSourceBucketId()),
-                leg(recurring.getDestinationAccountId(), recurring.getDestinationBucketId()),
-                amount, recurring.getCategory(), occurredAt, recurring.getName(), null,
-                new Occurrence(recurring.getId(), occurrence), device);
+        Movement movement = OccurrenceMovement.of(recurring, user, occurrence, amount, occurredAt, device);
 
         Transaction transaction = createTransaction.execute(movement);
         recurring.advance();
         recurringRepository.saveAndFlush(recurring);
         return Created.made(transaction);
-    }
-
-    private static Leg leg(UUID accountId, UUID bucketId) {
-        return accountId == null ? null : new Leg(accountId, bucketId);
     }
 }

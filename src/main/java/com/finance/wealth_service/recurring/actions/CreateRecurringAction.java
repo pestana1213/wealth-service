@@ -7,6 +7,8 @@ import com.finance.wealth_service.common.Leg;
 import com.finance.wealth_service.common.RepeatedCreate;
 import com.finance.wealth_service.exception.InvalidRequestException;
 import com.finance.wealth_service.exception.NotFoundException;
+import com.finance.wealth_service.observability.RecurringOperation;
+import com.finance.wealth_service.observability.RecurringResult;
 import com.finance.wealth_service.observability.WealthMetrics;
 import com.finance.wealth_service.recurring.dto.CreateRecurringRequest;
 import com.finance.wealth_service.recurring.entity.Recurring;
@@ -43,7 +45,7 @@ public class CreateRecurringAction {
 
     public Created<Recurring> execute(AuthenticatedUser user, CreateRecurringRequest request) {
         UUID userId = userPort.findUserId(user).orElseThrow(() -> {
-            metrics.recordRecurring("create", "not_found");
+            metrics.recordRecurring(RecurringOperation.CREATE, RecurringResult.NOT_FOUND);
             return new NotFoundException("User not found");
         });
         Optional<Recurring> repeat = RepeatedCreate.of(request.id(),
@@ -81,11 +83,11 @@ public class CreateRecurringAction {
                 request.startsOn(),
                 request.endsOn(),
                 request.mode()));
-        metrics.recordRecurring("create", "created");
+        metrics.recordRecurring(RecurringOperation.CREATE, RecurringResult.CREATED);
         return Created.made(created);
     }
 
-    /** The schedule as it was asked for; {@code nextOn} moves as occurrences are handled, so it is left out. */
+    /** Leaves out {@code nextOn}, which moves as occurrences are handled. */
     private static boolean sameContent(CreateRecurringRequest request, Recurring stored) {
         return stored.getName().equals(request.name())
                 && RepeatedCreate.sameSide(request.fromAccountId(), request.fromBucketId(),

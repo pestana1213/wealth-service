@@ -32,10 +32,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     long countHistory(@Param("subject") String subject, @Param("issuer") String issuer);
 
     /**
-     * Money that entered the account minus money that left it, over movements dated
-     * after {@code date}. Subtracted from today's balance, it gives the balance at the
-     * end of {@code date}. A move between two buckets of the account counts both ways
-     * and nets to zero.
+     * Money in minus money out over movements dated after {@code date}; today's balance
+     * minus this is the balance at the end of {@code date}. A move between two buckets
+     * of the account nets to zero.
      */
     @Query(value = """
             SELECT COALESCE(

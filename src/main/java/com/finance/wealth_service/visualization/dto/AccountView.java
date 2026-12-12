@@ -3,9 +3,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 /**
- * @param currentAmount the money contributed to the account
- * @param marketValue   the latest recorded value, or null when none was recorded
- * @param investedMoney what had gone in when that value was recorded, or null with it
+ * currentAmount is the money contributed. marketValue and investedMoney come from the latest
+ * valuation and are null when the account has none.
  */
 public record AccountView(UUID id, String name, BigDecimal currentAmount,
                           BigDecimal allocatedAmount,

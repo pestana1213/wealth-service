@@ -35,11 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Every create takes an optional id chosen by the client, and a repeat lands once
- * (plan 3, S1). The same rules for each create endpoint, as the app's contract
- * tests check them.
- */
+/** Every create takes an optional id chosen by the client, and a repeated create lands once. */
 @SpringBootTest
 @Transactional
 class ClientIdEndpointsTests {
@@ -51,10 +47,9 @@ class ClientIdEndpointsTests {
     Owner me;
     Owner other;
 
-    /** A user and what their creates refer to. */
     record Owner(User user, UUID account, UUID bucket, UUID broker) {}
 
-    /** One create endpoint: a body, and the same create with other content. */
+    /** {@code changed} is the same create with other content. */
     record Create(String name, String path, String body, String changed) {}
 
     private Owner owner(String name) {
@@ -98,8 +93,7 @@ class ClientIdEndpointsTests {
                         "\"name\":\"Rent\",\"fromAccountId\":\"" + owner.account() + "\",\"transactionAmount\":\"750.00\","
                                 + "\"category\":\"HOUSE\",\"frequency\":\"MONTHLY\",\"day\":1,"
                                 + "\"startsOn\":\"" + tomorrow + "\",\"mode\":\"CONFIRM\""),
-                // One valuation per account and date already exists as a rule, so the
-                // changed content moves the date: otherwise that rule would answer 409.
+                // A second valuation on the same account and date answers 409, so the changed content moves the date.
                 new Create("valuation", "/accounts/" + owner.broker() + "/valuations",
                         "\"value\":\"1200.00\",\"valuedAt\":\"" + today + "\"",
                         "\"value\":\"1200.00\",\"valuedAt\":\"" + LocalDate.now().minusDays(1) + "\""));
@@ -110,7 +104,7 @@ class ClientIdEndpointsTests {
         return mvc.perform(post(path).with(signedInAs(as)).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    /** A rule, run against one endpoint by two fresh owners: the dynamic tests share one transaction. */
+    /** Each run gets two fresh owners, since the dynamic tests share one transaction. */
     private interface Rule {
         void check(Create mine, Create theirs, Owner me, Owner other) throws Exception;
     }
@@ -164,7 +158,7 @@ class ClientIdEndpointsTests {
         assertThat(accounts.findById(me.account()).orElseThrow().getCurrentAmount()).isEqualByComparingTo("200.00");
     }
 
-    /** The stored movement keeps the bucket's account as well; the request named only the bucket. */
+    /** The stored movement also keeps the bucket's account, while the request named only the bucket. */
     @Test
     void aMovementFromABucketIsRecognisedWhenRepeated() throws Exception {
         UUID id = UUID.randomUUID();

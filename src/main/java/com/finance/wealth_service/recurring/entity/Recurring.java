@@ -17,8 +17,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A movement that repeats on a schedule. {@code nextOn} is the first occurrence not yet
- * handled (recorded or skipped); it is {@code null} once the schedule is past {@code endsOn}.
+ * {@code nextOn} is the first occurrence not yet recorded or skipped, and null once the schedule is past
+ * {@code endsOn}.
  */
 @Entity
 @Table(name = "recurring")
@@ -88,6 +88,10 @@ public class Recurring {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Why the AUTO job could not record the occurrence at {@code nextOn}. Cleared when {@code nextOn} moves. */
+    @Column(name = "pending_reason")
+    private String pendingReason;
+
     protected Recurring() {
     }
 
@@ -99,7 +103,6 @@ public class Recurring {
                 transactionAmount, category, frequency, day, startsOn, endsOn, mode);
     }
 
-    /** {@code id} is the one the client chose, or null to make a new one. */
     public Recurring(UUID id, UUID userId, String name, UUID providerAccountId, UUID destinationAccountId,
                      UUID sourceBucketId, UUID destinationBucketId, BigDecimal transactionAmount,
                      TransactionCategory category, RecurringFrequency frequency, int day,
@@ -116,27 +119,30 @@ public class Recurring {
         this.createdAt = Instant.now();
     }
 
-    /**
-     * Changes the schedule. Occurrences are recomputed from {@code today} or from the
-     * current {@code nextOn}, whichever is later, so no occurrence is generated in the past.
-     * Occurrences still pending before {@code today} are dropped.
-     */
+    /** Drops occurrences still pending before {@code today}. */
     public void reschedule(RecurringFrequency frequency, int day, LocalDate startsOn, LocalDate endsOn,
                            LocalDate today) {
         Objects.requireNonNull(today, "today is required");
         applySchedule(frequency, day, startsOn, endsOn);
         LocalDate from = nextOn == null || today.isAfter(nextOn) ? today : nextOn;
         this.nextOn = occurrenceOnOrAfter(from);
+        this.pendingReason = null;
     }
 
-    /** Moves {@code nextOn} to the following occurrence, or to {@code null} past {@code endsOn}. */
     public void advance() {
         if (nextOn != null) {
             nextOn = occurrenceOnOrAfter(nextOn.plusDays(1));
         }
+        this.pendingReason = null;
     }
 
-    /** The occurrences from {@code nextOn} up to and including {@code until}, in order. */
+    public void holdPending(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("reason is required");
+        }
+        this.pendingReason = reason;
+    }
+
     public List<LocalDate> occurrencesThrough(LocalDate until) {
         Objects.requireNonNull(until, "until is required");
         List<LocalDate> occurrences = new ArrayList<>();
@@ -148,7 +154,7 @@ public class Recurring {
         return occurrences;
     }
 
-    /** Whether {@code date} is an occurrence of this schedule, handled or not. */
+    /** True for occurrences already handled too. */
     public boolean isOccurrence(LocalDate date) {
         return date != null && date.equals(occurrenceOnOrAfter(date));
     }
@@ -157,7 +163,6 @@ public class Recurring {
         return nextOn == null;
     }
 
-    /** As in {@code Movement}: no origin is an income, no destination is an expense, both is a transfer. */
     public TransactionType getType() {
         if (providerAccountId == null) return TransactionType.INCOME;
         if (destinationAccountId == null) return TransactionType.EXPENSE;
@@ -180,7 +185,6 @@ public class Recurring {
         this.endsOn = endsOn;
     }
 
-    /** The first occurrence on or after {@code date}, or {@code null} if it falls after {@code endsOn}. */
     private LocalDate occurrenceOnOrAfter(LocalDate date) {
         LocalDate from = date.isBefore(startsOn) ? startsOn : date;
         LocalDate occurrence = switch (frequency) {
@@ -198,7 +202,7 @@ public class Recurring {
         return endsOn != null && occurrence.isAfter(endsOn) ? null : occurrence;
     }
 
-    /** The configured day in the given month, clamped to its last day (31 = last day). */
+    /** Day 31 means the last day of the month. */
     private LocalDate dayIn(YearMonth month) {
         return month.atDay(Math.min(day, month.lengthOfMonth()));
     }
@@ -228,7 +232,11 @@ public class Recurring {
     }
 
     public void setMode(RecurringMode mode) {
-        this.mode = Objects.requireNonNull(mode, "mode is required");
+        Objects.requireNonNull(mode, "mode is required");
+        if (mode != this.mode) {
+            this.pendingReason = null;
+        }
+        this.mode = mode;
     }
 
     public UUID getId() {
@@ -297,5 +305,9 @@ public class Recurring {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getPendingReason() {
+        return pendingReason;
     }
 }

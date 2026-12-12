@@ -13,7 +13,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
-@Tag(name = "Goals", description = "Savings goals")
+@Tag(name = "Goals", description = "Target amounts for buckets")
 public class CreateGoal {
   private final CreateGoalAction action;
 
@@ -22,7 +22,7 @@ public class CreateGoal {
   }
 
   @PostMapping("/goals")
-  @Operation(summary = "Create a goal", description = "Creates a target amount for an existing bucket. A repeat with the same id and content answers 200 with the record made the first time.")
+  @Operation(summary = "Create a goal", description = "Creates a goal on an active bucket, and a repeat with the same id and content answers 200 with the goal made the first time.")
   public ResponseEntity<CreateGoalResponse> create(@AuthenticationPrincipal AuthenticatedUser user,
       @Valid @RequestBody CreateGoalRequest request) {
     return action.execute(user, request).respond(CreateGoalResponse::from);

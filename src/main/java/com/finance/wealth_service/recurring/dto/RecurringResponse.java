@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Returned by create, list and update. {@code nextOn} is null once the schedule has ended. */
+/** {@code nextOn} is null once the schedule has ended. */
 public record RecurringResponse(
         UUID id,
         String name,
