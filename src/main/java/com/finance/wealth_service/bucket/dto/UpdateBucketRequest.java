@@ -16,4 +16,5 @@ import java.util.UUID;
 public record UpdateBucketRequest(
         UUID accountId,
         @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank") @Size(max = 255) String name,
-        @PositiveOrZero @Digits(integer = 17, fraction = 2) BigDecimal currentAmount) {}
+        @PositiveOrZero @Digits(integer = 17, fraction = 2) BigDecimal currentAmount,
+        Long version) {}

@@ -1,9 +1,11 @@
 package com.finance.wealth_service.account.actions;
 
+import com.finance.wealth_service.account.dto.CreateAccountResponse;
 import com.finance.wealth_service.account.dto.UpdateAccountRequest;
 import com.finance.wealth_service.account.entity.Account;
 import com.finance.wealth_service.account.repository.AccountRepository;
 import com.finance.wealth_service.auth.AuthenticatedUser;
+import com.finance.wealth_service.exception.StaleVersionException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,8 @@ public class UpdateAccountAction {
     public Account execute(AuthenticatedUser user, UUID accountId, UpdateAccountRequest request) {
         Account account = accounts.findOwnedBy(accountId, user.subject(), user.issuer())
                 .orElseThrow(() -> new NotFoundException("Account not found"));
+        StaleVersionException.check("Account", request.version(), account.getVersion(),
+                () -> CreateAccountResponse.from(account));
         if (request.name() != null) {
             account.setName(request.name().strip());
         }
