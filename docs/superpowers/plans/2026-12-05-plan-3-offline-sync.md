@@ -7,18 +7,22 @@ the `Db` port, the parity scenarios and the `Mode` model.
 
 S is `pestana1213/wealth-service`, F is `pestana1213/wealth-frontend`.
 
+The owner delegated the F3 and F5 reviews on 2026-12-13. Every decision taken without the owner is
+in `wealth-frontend/docs/offline-sync-decisions.md`. Open server item: `pendingReason` in the
+snapshot's `RecurringItem`.
+
 | PR | Repo | Change | Depends on | Review-gated | Status |
 | --- | --- | --- | --- | --- | --- |
 | S1 | S | Creates accept a client id; a repeat returns the existing record | none | no | done, wealth-service#7, 2026-12-10 |
 | S2 | S | Reversal, confirm, skip and reschedule take an explicit date or occurrence | none | no | done, wealth-service#8, 2026-12-12 |
 | S3 | S | PATCH takes the expected version; 409 with the current record | none | no | done, wealth-service#9, 2026-12-12 |
 | S4 | S | `GET /v1/snapshot`, `X-Device-Id` kept on created rows | none | no | done, wealth-service#5, 2026-12-05 |
-| S5 | S | The AUTO recording job | S2 | no | done on `feat/s5-auto-job`, not merged |
+| S5 | S | The AUTO recording job | S2 | no | done, wealth-service#10, 2026-12-12 |
 | F1 | F | Device copy from the snapshot; offline is read-only with a banner | S4 | yes | done, wealth-frontend#11, 2026-12-06 |
-| F2 | F | The outbox | F1, S1, S2, S3 | no | can start |
-| F3 | F | "Couldn't sync" list and connection indicator | F2 | yes | |
-| F4 | F | Pull every minute and on foreground; device name in history | F2, S4 | no | |
-| F5 | F | Move "On this device" data into an empty server account | F2, S1, S2 | yes | |
+| F2 | F | The outbox | F1, S1, S2, S3 | no | done, wealth-frontend#12, 2026-12-13 |
+| F3 | F | "Couldn't sync" list and connection indicator | F2 | yes | done, wealth-frontend#15, 2026-12-13, merged by delegation |
+| F4 | F | Pull every minute and on foreground; device name in history | F2, S4 | no | done, wealth-frontend#14, 2026-12-13 |
+| F5 | F | Move "On this device" data into an empty server account | F2, S1, S2 | yes | done, wealth-frontend#16, 2026-12-13, merged by delegation |
 
 The repository owner builds S1 to S5 by hand; Claude builds F1 to F4. HTTP contract tests in
 `wealth-frontend/test/contract/`, one file per server PR from `s1-client-ids.ts` to
