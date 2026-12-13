@@ -84,9 +84,12 @@ S5, the AUTO job; `AutoOccurrencesTests`, contract 3/3:
 
 ## Open server items
 
+What is still open is in plan 5, `2026-12-13-plan-5-offline-sync-follow-ups.md`.
+
+
 - [ ] Reversal has no client `id`, so a resent reversal is not safe like other creates; the app
       treats "already reversed" (409) as done. F5 needs it. Not in the contract tests.
-- [ ] The service does not compress responses (`server.compression.*` unset). With F4 pulling every
+- [x] The service does not compress responses (`server.compression.*` unset). With F4 pulling every
       minute per device, 2.1 MB against 163 KB matters on mobile data.
 
 ## Frontend items
@@ -96,31 +99,31 @@ adjustment rows for unexplained balances; screens read `LocalStore` in both mode
 "Offline, read only" banner. Import of 5 000 movements must stay under 1 s.
 
 F2, the outbox:
-- [ ] Every change goes through `LocalStore` and the outbox in one transaction. A sender sends
+- [x] Every change goes through `LocalStore` and the outbox in one transaction. A sender sends
       oldest first with device ids, explicit dates, expected versions and `X-Device-Id`. An entry
       leaves on success or "already done". Pull after each round. Offline changes allowed again.
-- [ ] Unit: a crash after send and before removal resends and converges; order holds.
-- [ ] Live: with the server off, record a movement, edit a bucket, confirm an occurrence; start the
+- [x] Unit: a crash after send and before removal resends and converges; order holds.
+- [x] Live: with the server off, record a movement, edit a bucket, confirm an occurrence; start the
       server; each arrives once on its original date; a second device sees it after its next pull.
 
 F3, "Couldn't sync", review-gated:
-- [ ] Refused entries move to the list with the reason, dependants follow, redo opens the filled
+- [x] Refused entries move to the list with the reason, dependants follow, redo opens the filled
       form, discard removes. The indicator shows offline, syncing, waiting and refused counts.
-- [ ] Live: two offline devices spend the same bucket; the second sees one entry and redoes it
+- [x] Live: two offline devices spend the same bucket; the second sees one entry and redoes it
       with a smaller amount.
 
 F4, staying current:
-- [ ] Pull every minute while visible and on return to the foreground. History shows the recording device.
-- [ ] Live: a change on one online device shows on the other within a minute.
+- [x] Pull every minute while visible and on return to the foreground. History shows the recording device.
+- [x] Live: a change on one online device shows on the other within a minute.
 
 F5, move device data, review-gated:
-- [ ] Sign in, preview, replay local history through the outbox with device ids in dependency
+- [x] Sign in, preview, replay local history through the outbox with device ids in dependency
       order, accounts at the sum of their adjustments; refuse a server account with data; switch
       to server mode when done.
-- [ ] Unit: replay order; an interrupted move resumed sends nothing twice.
-- [ ] Live: months of local data with recurrings, a skip and a reversal move to an empty account;
+- [x] Unit: replay order; an interrupted move resumed sends nothing twice.
+- [x] Live: months of local data with recurrings, a skip and a reversal move to an empty account;
       the server's dashboard and history equal the device's; a second device sees the same.
-- [ ] Perf: time a move of 5 000 movements.
+- [x] Perf: time a move of 5 000 movements.
 
 ## Unproven
 
