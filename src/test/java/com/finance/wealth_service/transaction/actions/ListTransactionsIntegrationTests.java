@@ -14,7 +14,9 @@ import com.finance.wealth_service.support.TestUsers;
 import com.finance.wealth_service.transaction.entity.TransactionCategory;
 import com.finance.wealth_service.transaction.entity.Transaction;
 import jakarta.persistence.EntityManager;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,7 +28,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static com.finance.wealth_service.transaction.dto.MovementSource.ACCOUNT;
 import static com.finance.wealth_service.transaction.dto.MovementSource.BUCKET;
 

@@ -15,5 +15,10 @@
             <property name="query" value="//*[self::VARIABLE_DEF or self::RESOURCE or self::PARAMETER_DEF]/TYPE/IDENT[@text='var']"/>
             <message key="matchxpath.match" value="Do not use var: write the declared type, for example List&lt;UUID&gt; ids = ... in place of var ids = ..."/>
         </module>
+        <!-- No wildcard imports, static ones included. .editorconfig stops IntelliJ from writing them. -->
+        <module name="AvoidStarImport">
+            <property name="id" value="NoWildcardImport"/>
+            <message key="import.avoidStar" value="Do not use the wildcard import {0}: import each name the file uses, for example java.util.List and java.util.Map in place of java.util.*"/>
+        </module>
     </module>
 </module>
