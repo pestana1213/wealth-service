@@ -11,7 +11,7 @@ balance change and its history in one database transaction.
 | --- | --- |
 | Account | Where the money is. `SAVINGS` or `INVESTMENT`. May go negative. |
 | Bucket | What part of one account's money is for. Never below zero. |
-| Goal | A target amount and optional date for a bucket. |
+| Goal | A target amount and optional date for a bucket. Marked as spent it is completed, and keeps up to 10 photos. |
 | Valuation | The market value of an investment account on a date. |
 
 Accounts and buckets are two views of the same money, never added together. Total saved is the sum
@@ -92,8 +92,8 @@ the request and response shapes.
 | --- | --- | --- |
 | `GET` | `/client-config` | Issuer and public client id for apps; 404 when no client is set |
 | `POST` | `/users/me` | Get or create the caller's user |
-| `GET` | `/dashboard` | Totals, accounts, their buckets and goals |
-| `GET` | `/accounts` | Accounts with their buckets and goals |
+| `GET` | `/dashboard` | Totals, accounts, their buckets and open goals |
+| `GET` | `/accounts` | Accounts with their buckets and open goals |
 | `POST` | `/accounts` | Create an account |
 | `PATCH` | `/accounts/{id}` | Rename or change the type |
 | `POST` | `/buckets` | Create a bucket in an account |
@@ -102,6 +102,12 @@ the request and response shapes.
 | `POST` | `/goals` | Create a goal for a bucket |
 | `PATCH` | `/goals/{id}` | Change the amount or date |
 | `DELETE` | `/goals/{id}` | Delete a goal |
+| `POST` | `/goals/{id}/completion` | Mark a goal as spent, optionally recording the expense |
+| `DELETE` | `/goals/{id}/completion?on=` | Reopen a goal and reverse its expense |
+| `GET` | `/goals/completed` | Completed goals, latest first, archived buckets included |
+| `POST` | `/goals/{id}/photos` | Add a JPEG photo, as base64 |
+| `GET` | `/goals/{id}/photos/{photoId}` | One photo with its bytes |
+| `DELETE` | `/goals/{id}/photos/{photoId}` | Delete a photo |
 | `GET` | `/transactions?page=0` | Transactions, newest first, 10 per page |
 | `POST` | `/transactions` | Record a movement |
 | `POST` | `/transactions/{id}/reversal` | Undo a transaction with a compensating one |
@@ -114,7 +120,7 @@ the request and response shapes.
 | `GET` | `/v1/recurring/due` | Occurrences waiting for confirmation |
 | `POST` | `/v1/recurring/{id}/confirm` | Record the next occurrence |
 | `POST` | `/v1/recurring/{id}/skip` | Skip the next occurrence |
-| `GET` | `/v1/snapshot` | All of the caller's data with versions, for a device copy |
+| `GET` | `/v1/snapshot` | All of the caller's data with versions, for a device copy. Photos without their bytes |
 
 ### Fields for offline clients
 
@@ -182,8 +188,9 @@ no account balance.
 | --- | --- |
 | `PATCH /buckets/{id}` with `currentAmount` | A correction, not a movement. No transaction, no account change, so only the allocated and available split moves. |
 | `POST /transactions/{id}/reversal` | Records the mirror movement, linked through `reversalOf`, and keeps the original. Reversing twice, reversing a reversal, or reversing after a bucket in it was archived or moved answers 409. |
-| `DELETE /buckets/{id}` | Only at zero balance, otherwise 409. The row stays so history still names it. It leaves the dashboard and listings with its goals and is refused in new transactions. No unarchive. |
+| `DELETE /buckets/{id}` | Only at zero balance, otherwise 409. The row stays so history still names it. It leaves the dashboard and listings with its open goals and is refused in new transactions; its completed goals stay in `GET /goals/completed`. No unarchive. |
 | `PATCH /goals/{id}` | Omitted fields stay. `"goalObjective": null` removes the date. A goal cannot move to another bucket. |
+| `DELETE /goals/{id}/completion` | Reverses the expense unless it was reversed already. Answers 409 when the bucket is archived. |
 
 ## Recurring movements
 

@@ -30,6 +30,11 @@ public class Goal {
 
     private LocalDate goalObjective;
 
+    private LocalDate completedOn;
+
+    @Column(name = "spent_transaction_id")
+    private UUID spentTransactionId;
+
     protected Goal() {
     }
 
@@ -71,5 +76,29 @@ public class Goal {
 
     public LocalDate getGoalObjective() {
         return goalObjective;
+    }
+
+    /** Null while the goal is open. */
+    public LocalDate getCompletedOn() {
+        return completedOn;
+    }
+
+    /** Null when the goal is open or was completed without recording an expense. */
+    public UUID getSpentTransactionId() {
+        return spentTransactionId;
+    }
+
+    public boolean isCompleted() {
+        return completedOn != null;
+    }
+
+    public void complete(LocalDate completedOn, UUID spentTransactionId) {
+        this.completedOn = Objects.requireNonNull(completedOn, "completedOn is required");
+        this.spentTransactionId = spentTransactionId;
+    }
+
+    public void reopen() {
+        this.completedOn = null;
+        this.spentTransactionId = null;
     }
 }
