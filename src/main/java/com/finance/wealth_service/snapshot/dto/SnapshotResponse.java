@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.finance.wealth_service.account.AccountType;
 import com.finance.wealth_service.account.entity.Account;
 import com.finance.wealth_service.bucket.entity.Bucket;
+import com.finance.wealth_service.goal.dto.GoalPhotoResponse;
 import com.finance.wealth_service.goal.entity.Goal;
 import com.finance.wealth_service.recurring.entity.Recurring;
 import com.finance.wealth_service.recurring.entity.RecurringFrequency;
@@ -21,13 +22,15 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Everything one user owns, archived buckets included. The app rebuilds its copy from it.
+ * Everything one user owns, archived buckets and completed goals included. The app rebuilds its copy
+ * from it. Photos come without their bytes, because every device pulls this each minute.
  * Amounts are JSON strings so no cent is lost.
  */
 public record SnapshotResponse(
     List<AccountItem> accounts,
     List<BucketItem> buckets,
     List<GoalItem> goals,
+    List<GoalPhotoItem> goalPhotos,
     List<TransactionItem> transactions,
     List<ValuationItem> valuations,
     List<RecurringItem> recurring,
@@ -64,10 +67,20 @@ public record SnapshotResponse(
       Long version,
       UUID bucketId,
       @JsonFormat(shape = JsonFormat.Shape.STRING) BigDecimal goalAmount,
-      LocalDate goalObjective) {
+      LocalDate goalObjective,
+      LocalDate completedOn,
+      UUID spentTransactionId) {
 
     public static GoalItem from(Goal g) {
-      return new GoalItem(g.getId(), g.getVersion(), g.getBucketId(), g.getGoalAmount(), g.getGoalObjective());
+      return new GoalItem(g.getId(), g.getVersion(), g.getBucketId(), g.getGoalAmount(), g.getGoalObjective(),
+          g.getCompletedOn(), g.getSpentTransactionId());
+    }
+  }
+
+  public record GoalPhotoItem(UUID id, UUID goalId, Instant createdAt) {
+
+    public static GoalPhotoItem from(GoalPhotoResponse p) {
+      return new GoalPhotoItem(p.id(), p.goalId(), p.createdAt());
     }
   }
 

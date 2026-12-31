@@ -18,7 +18,7 @@ public class DeleteGoalAction {
         this.goals = goals;
     }
 
-    /** Nothing references a goal and it holds no money, so the row is removed outright. */
+    /** A goal holds no money, so the row is removed outright. Its photos go with it and its expense stays. */
     @Transactional
     public void execute(AuthenticatedUser user, UUID goalId) {
         Goal goal = goals.findOwnedBy(goalId, user.subject(), user.issuer())

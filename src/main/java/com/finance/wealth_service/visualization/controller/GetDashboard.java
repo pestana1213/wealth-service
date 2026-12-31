@@ -19,10 +19,10 @@ public class GetDashboard {
 
     @GetMapping("/dashboard")
     @Operation(summary = "Get dashboard",
-            description = "Returns the totals and every account, each with its active buckets and their goals.")
+            description = "Returns the totals and every account, each with its active buckets and their open goals.")
     public DashboardResponse get(@AuthenticationPrincipal AuthenticatedUser user) { return action.execute(user); }
 
     @GetMapping("/accounts")
-    @Operation(summary = "List user accounts", description = "Each account with its active buckets and their goals.")
+    @Operation(summary = "List user accounts", description = "Each account with its active buckets and their open goals.")
     public List<AccountView> accounts(@AuthenticationPrincipal AuthenticatedUser user) { return action.accounts(user); }
 }

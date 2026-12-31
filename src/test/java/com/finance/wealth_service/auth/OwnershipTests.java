@@ -8,6 +8,8 @@ import com.finance.wealth_service.account.repository.UserRepository;
 import com.finance.wealth_service.bucket.entity.Bucket;
 import com.finance.wealth_service.bucket.repository.BucketRepository;
 import com.finance.wealth_service.goal.entity.Goal;
+import com.finance.wealth_service.goal.entity.GoalPhoto;
+import com.finance.wealth_service.goal.repository.GoalPhotoRepository;
 import com.finance.wealth_service.goal.repository.GoalRepository;
 import com.finance.wealth_service.support.TestUsers;
 import com.finance.wealth_service.transaction.entity.Transaction;
@@ -46,8 +48,10 @@ class OwnershipTests {
     @Autowired AccountRepository accounts;
     @Autowired BucketRepository buckets;
     @Autowired GoalRepository goals;
+    @Autowired GoalPhotoRepository photos;
     @Autowired TransactionRepository transactions;
     MockMvc mvc;
+    User intruder;
     Account account;
     Bucket bucket;
     Goal goal;
@@ -56,7 +60,7 @@ class OwnershipTests {
     @BeforeEach
     void setup() {
         User owner = users.saveAndFlush(TestUsers.newUser("Owner"));
-        User intruder = users.saveAndFlush(TestUsers.newUser("Intruder"));
+        intruder = users.saveAndFlush(TestUsers.newUser("Intruder"));
         account = accounts.saveAndFlush(new Account(owner.getId(), "Broker", new BigDecimal("100.00"), AccountType.INVESTMENT));
         bucket = buckets.saveAndFlush(new Bucket(owner.getId(), account.getId(), "House", BigDecimal.ZERO));
         goal = goals.saveAndFlush(new Goal(bucket.getId(), new BigDecimal("1000.00"), null));
@@ -84,6 +88,41 @@ class OwnershipTests {
                 .andExpect(status().isNotFound());
         mvc.perform(delete("/goals/" + goal.getId())).andExpect(status().isNotFound());
         assertThat(goals.findById(goal.getId()).orElseThrow().getGoalAmount()).isEqualByComparingTo("1000.00");
+    }
+
+    @Test
+    void cannotCompleteOrReopenAnotherUsersGoal() throws Exception {
+        String completion = "{\"completedOn\":\"" + LocalDate.now() + "\"}";
+        mvc.perform(post("/goals/" + goal.getId() + "/completion").contentType(MediaType.APPLICATION_JSON)
+                .content(completion)).andExpect(status().isNotFound());
+        assertThat(goals.findById(goal.getId()).orElseThrow().getCompletedOn()).isNull();
+        goal.complete(LocalDate.now(), null);
+        goals.saveAndFlush(goal);
+        mvc.perform(post("/goals/" + goal.getId() + "/completion").contentType(MediaType.APPLICATION_JSON)
+                .content(completion)).andExpect(status().isNotFound());
+        mvc.perform(delete("/goals/" + goal.getId() + "/completion")).andExpect(status().isNotFound());
+        assertThat(goals.findById(goal.getId()).orElseThrow().getCompletedOn()).isEqualTo(LocalDate.now());
+        mvc.perform(get("/goals/completed")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void cannotTouchAnotherUsersPhotos() throws Exception {
+        GoalPhoto photo = photos.saveAndFlush(new GoalPhoto(null, goal.getId(),
+                new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}));
+        String path = "/goals/" + goal.getId() + "/photos";
+        mvc.perform(get(path + "/" + photo.getId())).andExpect(status().isNotFound());
+        mvc.perform(delete(path + "/" + photo.getId())).andExpect(status().isNotFound());
+        mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{\"data\":\"/9j/\"}"))
+                .andExpect(status().isNotFound());
+        assertThat(photos.countByGoalId(goal.getId())).isEqualTo(1);
+
+        Account theirs = accounts.saveAndFlush(new Account(intruder.getId(), "Bank", BigDecimal.ZERO));
+        Bucket theirBucket = buckets.saveAndFlush(new Bucket(intruder.getId(), theirs.getId(), "Car", BigDecimal.ZERO));
+        Goal theirGoal = goals.saveAndFlush(new Goal(theirBucket.getId(), new BigDecimal("10.00"), null));
+        mvc.perform(post("/goals/" + theirGoal.getId() + "/photos").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"" + photo.getId() + "\",\"data\":\"/9j/\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/goals/" + theirGoal.getId() + "/photos/" + photo.getId())).andExpect(status().isNotFound());
     }
 
     @Test

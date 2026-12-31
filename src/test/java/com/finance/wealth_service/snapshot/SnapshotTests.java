@@ -21,6 +21,7 @@ import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.UUID;
 
 import static com.finance.wealth_service.support.TestUsers.signedInAs;
@@ -44,6 +45,8 @@ class SnapshotTests {
     @Autowired UserRepository users;
     @Autowired ObjectMapper mapper;
     @Autowired MeterRegistry registry;
+    /** The three bytes every JPEG starts with, and one more. */
+    static final String JPEG = Base64.getEncoder().encodeToString(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0});
     MockMvc mvc;
     User me;
     final LocalDate today = LocalDate.now();
@@ -78,6 +81,19 @@ class SnapshotTests {
         return post("/transactions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"toAccountId\":\"" + account + "\",\"transactionAmount\":\"" + amount + "\","
                         + "\"category\":\"OTHER\",\"occurredAt\":\"" + today + "\"}");
+    }
+
+    private UUID goal(User user, UUID bucket, String amount) throws Exception {
+        return create(user, "/goals", "{\"bucketId\":\"" + bucket + "\",\"goalAmount\":\"" + amount + "\"}");
+    }
+
+    private void complete(User user, UUID goal, String body) throws Exception {
+        mvc.perform(as(user, post("/goals/" + goal + "/completion").contentType(MediaType.APPLICATION_JSON)
+                .content(body))).andExpect(status().isCreated());
+    }
+
+    private UUID photo(User user, UUID goal) throws Exception {
+        return create(user, "/goals/" + goal + "/photos", "{\"data\":\"" + JPEG + "\"}");
     }
 
     /** A weekly CONFIRM recurring that started a week ago, with that first occurrence skipped. */
@@ -128,11 +144,49 @@ class SnapshotTests {
     }
 
     @Test
+    void keepsCompletedGoalsWithTheirExpenseAndPhotosEvenInAnArchivedBucket() throws Exception {
+        UUID bank = account(me, "Bank", "500.00");
+        UUID trip = create(me, "/buckets",
+                "{\"accountId\":\"" + bank + "\",\"name\":\"Trip\",\"currentAmount\":\"200.00\"}");
+        UUID car = bucket(me, bank, "Car");
+        UUID spent = goal(me, trip, "200.00");
+        UUID spentBefore = goal(me, car, "80.00");
+        UUID open = goal(me, car, "90.00");
+        UUID expense = UUID.randomUUID();
+        complete(me, spent, "{\"completedOn\":\"" + today + "\",\"expense\":{\"id\":\"" + expense
+                + "\",\"amount\":\"200.00\",\"category\":\"OTHER\"}}");
+        complete(me, spentBefore, "{\"completedOn\":\"" + today.minusDays(1) + "\"}");
+        UUID first = photo(me, spent);
+        UUID second = photo(me, spent);
+        mvc.perform(as(me, delete("/buckets/" + trip))).andExpect(status().isNoContent());
+
+        MvcResult result = mvc.perform(as(me, get("/v1/snapshot")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.buckets[?(@.name == 'Trip')].archived", contains(true)))
+                .andExpect(jsonPath("$.goals", hasSize(3)))
+                .andExpect(jsonPath("$.goals[?(@.id == '" + spent + "')].completedOn", contains(today.toString())))
+                .andExpect(jsonPath("$.goals[?(@.id == '" + spent + "')].spentTransactionId",
+                        contains(expense.toString())))
+                .andExpect(jsonPath("$.goals[?(@.id == '" + spentBefore + "')].completedOn",
+                        contains(today.minusDays(1).toString())))
+                .andExpect(jsonPath("$.goals[?(@.id == '" + spentBefore + "')].spentTransactionId",
+                        contains(nullValue())))
+                .andExpect(jsonPath("$.goals[?(@.id == '" + open + "')].completedOn", contains(nullValue())))
+                .andExpect(jsonPath("$.goals[?(@.id == '" + open + "')].spentTransactionId", contains(nullValue())))
+                .andExpect(jsonPath("$.goalPhotos[*].id", containsInAnyOrder(first.toString(), second.toString())))
+                .andExpect(jsonPath("$.goalPhotos[*].goalId", contains(spent.toString(), spent.toString())))
+                .andExpect(jsonPath("$.goalPhotos[0].createdAt", notNullValue()))
+                .andReturn();
+
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("\"data\"").doesNotContain(JPEG);
+    }
+
+    @Test
     void leavesOutEverythingOfOtherUsers() throws Exception {
         User other = users.saveAndFlush(TestUsers.newUser("Other"));
         UUID theirs = account(other, "Theirs", "50.00");
         UUID theirBucket = bucket(other, theirs, "Trip");
-        create(other, "/goals", "{\"bucketId\":\"" + theirBucket + "\",\"goalAmount\":\"10.00\"}");
+        photo(other, goal(other, theirBucket, "10.00"));
         mvc.perform(as(other, income(theirs, "5.00"))).andExpect(status().isCreated());
         create(other, "/accounts/" + theirs + "/valuations", "{\"value\":\"60.00\",\"valuedAt\":\"" + today + "\"}");
         weeklyWithASkip(other, theirs);
@@ -143,6 +197,7 @@ class SnapshotTests {
                 .andExpect(jsonPath("$.accounts[*].id", contains(mine.toString())))
                 .andExpect(jsonPath("$.buckets", hasSize(0)))
                 .andExpect(jsonPath("$.goals", hasSize(0)))
+                .andExpect(jsonPath("$.goalPhotos", hasSize(0)))
                 .andExpect(jsonPath("$.transactions", hasSize(0)))
                 .andExpect(jsonPath("$.valuations", hasSize(0)))
                 .andExpect(jsonPath("$.recurring", hasSize(0)))
@@ -172,6 +227,7 @@ class SnapshotTests {
     void timesEachSnapshotByResultAndCountsItsRows() throws Exception {
         UUID bank = account(me, "Bank", "0.00");
         mvc.perform(as(me, income(bank, "1.00"))).andExpect(status().isCreated());
+        photo(me, goal(me, bucket(me, bank, "Trip"), "10.00"));
         long okBefore = snapshots("ok");
         long notFoundBefore = snapshots("not_found");
         DistributionSummary rows = registry.find(WealthMetrics.SNAPSHOT_ROWS).summary();
@@ -186,8 +242,8 @@ class SnapshotTests {
         rows = registry.find(WealthMetrics.SNAPSHOT_ROWS).summary();
         assertThat(rows).isNotNull();
         assertThat(rows.count()).isEqualTo(rowsCountBefore + 1);
-        // One account and one movement.
-        assertThat(rows.totalAmount()).isEqualTo(rowsTotalBefore + 2);
+        // One account, movement, bucket, goal and photo.
+        assertThat(rows.totalAmount()).isEqualTo(rowsTotalBefore + 5);
     }
 
     private long snapshots(String result) {
